@@ -34,12 +34,18 @@ Facts, not decisions.
 
 ## Open questions
 
-- **Editing a wall's length (built in M1a step 3, to be confirmed by the owner).** Typing a new length moves the
-  wall's end; walls joined there slide with it and keep their angles (a side wall stays upright when a room gets
-  wider), the walls beyond them stretch, and a wall continuing in a straight line just stretches.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude a sketched outline (D-019). Scope and timing are still to
   be talked through. Recommendation: its own milestone after M3, reusing M2's shape kit and M3's front/side drawings.
+- **Forma** (github.com/wrong-nebula/forma, reviewed 2026-12-06): a Rust/WebAssembly solid-modelling engine built
+  for AI agents (booleans, bevels, lofts, cross-sections, STEP/glTF export). Could help the furniture designer and
+  sections through furniture. Review: no malicious code found in the npm package `forma-3d` (no dependencies, no
+  install scripts, built by CI from source) or its JS wrapper, and the WASM engine has zero imports (it cannot reach
+  anything in a browser); but the project was 4 days old with one maintainer, and it is GPL-3.0, so including it
+  would make this app GPL too. Left open: revisit in the furniture-designer conversation; settle the GPL question
+  first; if used, pin an exact version and host the `.wasm` ourselves with a checked hash, and don't use its
+  "agent, fetch this setup doc" or unpinned `npx -y` MCP setup.
+- **Licence for this repo.** None yet, so by default all rights are reserved even though the code is public.
 
 ## Decision log
 
@@ -86,3 +92,5 @@ D-020 · 2026-12-06 · One Snap switch in the toolbar controls everything drawn.
 D-021 · 2026-12-06 · Drawing walls: tap (or click) each corner, or press-drag-lift to draw one wall — every release places the next corner. Tapping the first corner closes the room; ending on an existing wall or corner joins it and ends the chain; Done, Enter, Esc or a double-tap end it too. Typing a length while drawing sets the wall to that length along the pointer's direction, and the preview adjusts as you type; a length field in the settings bar does the same on the iPad. A whole chain is one undo step. — The owner's choice, with typed lengths added; tapping suits a mouse, dragging suits a Pencil without hover, and both follow one rule.
 
 D-022 · 2026-12-06 · Pace for M1a: steps 2 and 3 (drawing walls; clean corners, T-junctions and wall properties) are built and tried together, then steps 4 and 5 together. Supersedes D-017's "every step" cadence for M1a. — Step 2 alone would show overlapping ends at every corner, not worth trying on its own.
+
+D-023 · 2026-12-06 · Editing a wall's length moves the wall's end; walls joined there slide with it and keep their angles (a side wall stays upright when a room gets wider), the walls beyond them stretch, and a wall continuing in a straight line just stretches. — Built in M1a step 3 as a proposal and confirmed by the owner ("this is the intended behavior"); keeping right angles is what a room edit usually means.
