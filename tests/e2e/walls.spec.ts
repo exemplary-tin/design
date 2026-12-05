@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test'
+﻿import { expect, test } from '@playwright/test'
 import { clickPlan, fingerTap, openFresh, toPage, useTool, wallCount, wallLines } from './helpers'
 
-/** M1a steps 2–3: drawing walls, clean corners, editing a wall. */
+/** M1a steps 2??: drawing walls, clean corners, editing a wall. */
 
 test.beforeEach(async ({ page }) => {
   await openFresh(page)

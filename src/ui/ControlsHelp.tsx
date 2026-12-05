@@ -1,4 +1,4 @@
-const KEY = 'design.help.closed.v2'
+const KEY = 'design.help.closed.v3'
 
 export function helpWasClosed(): boolean {
   try {
@@ -37,6 +37,7 @@ export function ControlsHelp({ onClose }: Props) {
             <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>Shift</kbd> faster · <kbd>F</kbd> fit
           </dd>
           <dd>Wheel or pinch zooms · middle-drag or <kbd>Space</kbd>+drag pans</dd>
+          <dd>Select tool: one finger on empty paper moves the view</dd>
           <dd>iPad: two fingers pinch and move</dd>
         </dl>
         <dl>
@@ -49,14 +50,23 @@ export function ControlsHelp({ onClose }: Props) {
           </dd>
         </dl>
         <dl>
-          <dt>Editing</dt>
+          <dt>Selecting and moving</dt>
           <dd>
             <kbd>V</kbd> select · <kbd>L</kbd> wall · <kbd>G</kbd> snap on/off
           </dd>
-          <dd>Select a wall to change its length, thickness or height</dd>
+          <dd>Drag a wall to slide it · drag its end squares to move a corner</dd>
+          <dd>Drag a box: rightwards selects walls inside, leftwards walls it touches · <kbd>Shift</kbd> adds</dd>
           <dd>
-            <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>Delete</kbd>
+            Arrows nudge · <kbd>Delete</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo
           </dd>
+        </dl>
+        <dl>
+          <dt>Files</dt>
+          <dd>
+            <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>O</kbd> open
+          </dd>
+          <dd>Save your project files in your cloud folder; this browser keeps a copy of the last drawing</dd>
+          <dd>iPad: Save → Save to Files</dd>
         </dl>
       </div>
     </aside>

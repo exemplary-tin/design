@@ -10,6 +10,8 @@ export interface ToolPointer {
   /** Screen pixels per mm, to turn pixel tolerances into plan distances. */
   zoom: number
   time: number
+  /** Shift held (adds to the selection). */
+  shift: boolean
 }
 
 /**
@@ -30,4 +32,6 @@ export interface Tool {
   leave(): void
   /** A key on the plan. Return true when used. */
   key(e: KeyboardEvent): boolean
+  /** A tap that the view treated as the start of a pan but that didn't move (e.g. a finger tap). */
+  tap?(e: ToolPointer): void
 }

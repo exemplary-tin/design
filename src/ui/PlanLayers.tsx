@@ -3,6 +3,7 @@ import { centreLine } from '../commands/walls'
 import { wallGeometry } from '../derive/plan'
 import { planToScreen, planToScreenMatrix } from '../geometry/frames'
 import type { Camera2D, Viewport } from '../geometry/frames'
+import type { Rect } from '../geometry/segment'
 import type { SnapResult } from '../geometry/snap'
 import { dist, norm, perpLeft, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
@@ -19,15 +20,19 @@ interface Props {
 
 /** The model drawn on the plan: walls (poché), the selection, and the chain being drawn. */
 export function PlanLayers({ cam, vp }: Props) {
-  const project = useEditor((s) => s.project)
+  const committed = useEditor((s) => s.project)
+  const preview = useEditor((s) => s.preview)
+  const project = preview ?? committed
   const selection = useEditor((s) => s.selection)
+  const hover = useEditor((s) => s.hover)
+  const box = useEditor((s) => s.box)
   const draft = useEditor((s) => s.draft)
   const cursorSnap = useEditor((s) => s.cursorSnap)
   const wall = useEditor((s) => s.wall)
   const geometry = wallGeometry(project)
 
   // The chain being drawn, shown with its real thickness and corners.
-  const preview = useMemo(() => {
+  const chain = useMemo(() => {
     if (!draft) return null
     const closing = draft.next?.kind === 'start'
     const drawn = draft.next && !closing ? [...draft.points, draft.next.p] : draft.points
@@ -59,14 +64,39 @@ export function PlanLayers({ cam, vp }: Props) {
           const g = geometry.get(id)
           return g ? <path key={id} className="wall-selected" d={polygonPath(g.polygon)} /> : null
         })}
-        {preview && preview.polygons.length > 0 && <path className="wall-draft" d={preview.polygons.map(polygonPath).join('')} />}
+        {hover?.kind === 'wall' && !selection.includes(hover.id) && geometry.get(hover.id) && (
+          <path className="wall-hover" d={polygonPath(geometry.get(hover.id)!.polygon)} />
+        )}
+        {chain && chain.polygons.length > 0 && <path className="wall-draft" d={chain.polygons.map(polygonPath).join('')} />}
       </g>
 
-      {preview && draft && (
+      {selection.length > 0 && (
+        <g className="handles" data-testid="handles">
+          {[...new Set(selection.flatMap((id) => (project.walls[id] ? [project.walls[id]!.a, project.walls[id]!.b] : [])))].map((nodeId) => {
+            const n = project.nodes[nodeId]
+            if (!n) return null
+            const sp = toScreen(n)
+            return (
+              <rect
+                key={nodeId}
+                className={hover?.kind === 'handle' && hover.id === nodeId ? 'handle is-hover' : 'handle'}
+                x={sp.x - 5}
+                y={sp.y - 5}
+                width={10}
+                height={10}
+              />
+            )
+          })}
+        </g>
+      )}
+
+      {box && <SelectionBox box={box} toScreen={toScreen} />}
+
+      {chain && draft && (
         <g className="draft-ui">
           <polyline
             className="draft-line"
-            points={[...preview.drawn, ...(preview.closing ? [draft.points[0]!] : [])]
+            points={[...chain.drawn, ...(chain.closing ? [draft.points[0]!] : [])]
               .map((p) => {
                 const s = toScreen(p)
                 return `${s.x},${s.y}`
@@ -90,6 +120,21 @@ export function PlanLayers({ cam, vp }: Props) {
       )}
       {!draft && cursorSnap && <SnapMark snap={cursorSnap} toScreen={toScreen} />}
     </>
+  )
+}
+
+function SelectionBox({ box, toScreen }: { box: Rect & { touching: boolean }; toScreen: (p: Vec2) => Vec2 }) {
+  const a = toScreen({ x: box.minX, y: box.maxY })
+  const b = toScreen({ x: box.maxX, y: box.minY })
+  return (
+    <rect
+      className={box.touching ? 'sel-box is-touching' : 'sel-box'}
+      data-testid="selection-box"
+      x={a.x}
+      y={a.y}
+      width={Math.max(0, b.x - a.x)}
+      height={Math.max(0, b.y - a.y)}
+    />
   )
 }
 

@@ -28,7 +28,7 @@ const KEY_PAN_SPEED = 700
 const KEY_ZOOM_STEP = 1.25
 
 type Gesture =
-  | { kind: 'drag'; id: number; from: Vec2; cam: Camera2D }
+  | { kind: 'drag'; id: number; from: Vec2; cam: Camera2D; moved: boolean }
   | { kind: 'pinch'; ids: [number, number]; start: PinchStart }
   | { kind: 'tool'; id: number }
 
@@ -55,6 +55,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
   const [vp, setVp] = useState<Viewport>({ width: 0, height: 0 })
   const [cam, setCam] = useState<Camera2D | null>(null)
   const toolId = useEditor((s) => s.tool)
+  const hoverKind = useEditor((s) => s.hover?.kind ?? null)
   // The refs are the source of truth for event handlers; state only triggers re-rendering.
   const camRef = useRef<Camera2D | null>(null)
   const vpRef = useRef<Viewport>(vp)
@@ -105,6 +106,12 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
       })
     }
   }, [fit, setCamera])
+
+  // A different drawing was loaded (opened, restored, new): show all of it.
+  const fitRequest = useEditor((s) => s.fitRequest)
+  useEffect(() => {
+    if (fitRequest > 0) fit()
+  }, [fitRequest, fit])
 
   useEffect(() => {
     const svg = svgRef.current
@@ -217,7 +224,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
   function toolPointer(e: ReactPointerEvent<SVGSVGElement>, screen: Vec2, c: Camera2D): ToolPointer {
     useEditor.getState().setSnapSuspended(e.altKey)
     const type = e.pointerType === 'pen' || e.pointerType === 'touch' ? e.pointerType : 'mouse'
-    return { plan: screenToPlan(screen, c, vpRef.current), screen, type, zoom: c.zoom, time: e.timeStamp }
+    return { plan: screenToPlan(screen, c, vpRef.current), screen, type, zoom: c.zoom, time: e.timeStamp, shift: e.shiftKey }
   }
 
   const tool = () => tools[useEditor.getState().tool]
@@ -249,7 +256,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
       (e.pointerType === 'mouse' && (e.button === 1 || spaceHeld.current)) ||
       (e.pointerType === 'touch' && s.penSeen && s.tool !== 'select')
     if (!panOnly && tool().down(toolPointer(e, p, c))) gesture.current = { kind: 'tool', id: e.pointerId }
-    else gesture.current = { kind: 'drag', id: e.pointerId, from: p, cam: c }
+    else gesture.current = { kind: 'drag', id: e.pointerId, from: p, cam: c, moved: false }
   }
 
   function onPointerMove(e: ReactPointerEvent<SVGSVGElement>) {
@@ -268,6 +275,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     if (g.kind === 'tool' && g.id === e.pointerId) {
       tool().move(toolPointer(e, p, c))
     } else if (g.kind === 'drag' && g.id === e.pointerId) {
+      if (Math.hypot(p.x - g.from.x, p.y - g.from.y) > 6) g.moved = true
       setCamera(dragCamera(g.cam, g.from, p))
     } else if (g.kind === 'pinch' && g.ids.includes(e.pointerId)) {
       const a = pointers.current.get(g.ids[0])?.p
@@ -287,9 +295,11 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     } else if (g?.kind === 'pinch' && g.ids.includes(e.pointerId)) {
       // One finger lifted: carry on as a drag with the finger that is still down.
       const rest = [...pointers.current].find(([, v]) => v.type === 'touch')
-      gesture.current = rest && c ? { kind: 'drag', id: rest[0], from: rest[1].p, cam: c } : null
+      gesture.current = rest && c ? { kind: 'drag', id: rest[0], from: rest[1].p, cam: c, moved: true } : null
     } else if (g?.kind === 'drag' && g.id === e.pointerId) {
       gesture.current = null
+      // A press that only panned but never moved is a tap (e.g. a finger tap on empty paper).
+      if (!g.moved && c && e.type !== 'pointercancel') tool().tap?.(toolPointer(e, local(e), c))
     }
   }
 
@@ -334,11 +344,12 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     <div className="plan">
       <svg
         ref={svgRef}
-        className={`plan-svg tool-${toolId}`}
+        className={`plan-svg tool-${toolId}${hoverKind ? ` over-${hoverKind}` : ''}`}
         data-testid="plan"
         data-zoom={cam?.zoom}
         data-cx={cam?.cx}
         data-cy={cam?.cy}
+        data-vh={vp.height}
         role="application"
         aria-label="Floor plan. Drag or use W A S D to move, wheel or pinch to zoom."
         onPointerDown={onPointerDown}

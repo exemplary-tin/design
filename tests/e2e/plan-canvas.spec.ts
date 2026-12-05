@@ -40,7 +40,7 @@ test('W A S D move the view', async ({ page, isMobile }) => {
   expect(after.zoom).toBe(before.zoom)
 })
 
-test('with the Select tool, dragging empty paper moves the drawing', async ({ page, isMobile }) => {
+test('Space + drag moves the view, in any tool', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse test runs on desktop')
   await page.getByRole('button', { name: 'Close controls' }).click()
   await useTool(page, 'Select')
@@ -48,10 +48,12 @@ test('with the Select tool, dragging empty paper moves the drawing', async ({ pa
   const box = await planBox(page)
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
+  await page.keyboard.down('Space')
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x + 100, y + 50, { steps: 5 })
   await page.mouse.up()
+  await page.keyboard.up('Space')
   const after = await camera(page)
   expect(after.cx).toBeCloseTo(before.cx - 100 / before.zoom, 3)
   expect(after.cy).toBeCloseTo(before.cy + 50 / before.zoom, 3)

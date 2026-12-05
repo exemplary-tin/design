@@ -1,7 +1,10 @@
-import { useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import type { Vec2 } from './geometry/vec'
 import { snapActive, useEditor } from './store/editor'
 import { ControlsHelp, helpWasClosed, rememberHelpClosed } from './ui/ControlsHelp'
+import { FileBar } from './ui/FileBar'
+import { startAutosave } from './ui/fileActions'
+import { NoticeToast } from './ui/NoticeToast'
 import { PlanCanvas } from './ui/PlanCanvas'
 import { PropertiesPanel } from './ui/PropertiesPanel'
 import { ToolStrip } from './ui/ToolStrip'
@@ -22,18 +25,27 @@ export function App() {
   const drawing = useEditor((s) => s.draft !== null)
   const { undo, redo, setSnap } = useEditor.getState()
   useShortcuts()
+  useEffect(() => {
+    let stop: (() => void) | null = null
+    let cancelled = false
+    void startAutosave().then((s) => (cancelled ? s() : (stop = s)))
+    return () => {
+      cancelled = true
+      stop?.()
+    }
+  }, [])
 
   return (
     <div className="app">
       <header className="bar">
         <span className="brand">Design</span>
-        <span className="bar-view">Plan</span>
+        <FileBar />
         <div className="bar-group">
           <button type="button" className="bar-btn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
-            ↶ Undo
+            ??Undo
           </button>
           <button type="button" className="bar-btn" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
-            ↷ Redo
+            ??Redo
           </button>
           <button
             type="button"
@@ -66,6 +78,7 @@ export function App() {
           <div className="plan-wrap">
             <PlanCanvas onCursor={setCursor} />
             {tool === 'select' && <PropertiesPanel />}
+            <NoticeToast />
             {help && (
               <ControlsHelp
                 onClose={() => {
@@ -85,20 +98,22 @@ export function App() {
               X <b>{coord.format(cursor.x)}</b> Y <b>{coord.format(cursor.y)}</b> mm
             </>
           ) : (
-            'Hover the mouse or Pencil over the plan for coordinates'
+            'Hover over the plan for coordinates'
           )}
         </span>
-        {tool === 'wall' && (
-          <span className="status-hint" data-testid="hint">
-            {drawing
-              ? 'Tap the first corner to close the room · Backspace removes a corner · Esc or Done stops'
-              : 'Tap or click to start a wall — tap each corner, or drag one wall'}
-          </span>
-        )}
+        <span className="status-hint" data-testid="hint">
+          {tool === 'wall' && (
+            <>
+              {drawing
+                ? 'Tap the first corner to close the room 쨌 Backspace removes a corner 쨌 Esc or Done stops'
+                : 'Tap or click to start a wall ??tap each corner, or drag one wall'}
+            </>
+          )}
+        </span>
         <span className="status-right">
           {snap && !snapping ? <b className="free">Free drawing (Alt)</b> : null}
           <span className="build">
-            M1a · steps 2–3 · build <code>{__BUILD_SHA__}</code>
+            M1a 쨌 steps 4?? 쨌 build <code>{__BUILD_SHA__}</code>
           </span>
         </span>
       </footer>

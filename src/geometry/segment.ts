@@ -60,3 +60,31 @@ export function pointInPolygon(p: Vec2, poly: readonly Vec2[]): boolean {
   }
   return inside
 }
+
+export interface Rect {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
+export function rectFromPoints(a: Vec2, b: Vec2): Rect {
+  return { minX: Math.min(a.x, b.x), minY: Math.min(a.y, b.y), maxX: Math.max(a.x, b.x), maxY: Math.max(a.y, b.y) }
+}
+
+export function pointInRect(p: Vec2, r: Rect): boolean {
+  return p.x >= r.minX && p.x <= r.maxX && p.y >= r.minY && p.y <= r.maxY
+}
+
+/** Does segment a–b touch rectangle r (an end inside, or crossing an edge)? */
+export function segmentTouchesRect(a: Vec2, b: Vec2, r: Rect): boolean {
+  if (pointInRect(a, r) || pointInRect(b, r)) return true
+  const c = [
+    { x: r.minX, y: r.minY },
+    { x: r.maxX, y: r.minY },
+    { x: r.maxX, y: r.maxY },
+    { x: r.minX, y: r.maxY },
+  ]
+  for (let i = 0; i < 4; i++) if (segmentIntersection(a, b, c[i]!, c[(i + 1) % 4]!)) return true
+  return false
+}

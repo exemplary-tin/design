@@ -14,10 +14,13 @@
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
+    "browser-fs-access": "^0.39.0",
+    "idb-keyval": "^6.3.0",
     "immer": "^11.2.14",
     "nanoid": "^6.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "valibot": "^1.6.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
