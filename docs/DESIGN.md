@@ -29,9 +29,14 @@ Facts, not decisions.
   PC doesn't reach them on its own; screenshots and links are sent into the session.
 - **Drawing background:** the owner thinks in architectural drawing types (plan, elevation, section, RCP, site plan).
 
+- **M0 check (2026-12-06):** passed on the owner's devices. The iPad reports the Apple Pencil as a pen and a finger
+  as touch, and the page doesn't scroll or zoom while drawing in the canvas.
+
 ## Open questions
 
-- None yet. M0 asks the owner to confirm the site and the Pencil check on the iPad.
+- **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
+  drawers, shelves, doors, cushions…), not only extrude a sketched outline (D-019). Scope and timing are still to
+  be talked through. Recommendation: its own milestone after M3, reusing M2's shape kit and M3's front/side drawings.
 
 ## Decision log
 
@@ -68,3 +73,9 @@ D-015 · 2026-12-06 · The first furniture catalogue is for a study / workroom. 
 D-016 · 2026-12-06 · Walls can be drawn by their centre line or their inside face. Room labels show net floor area in m² and 평 (1평 = 400/121 m²), with an option for centre-line area. UI in English, lengths in mm. — 평면도 dimensions are to centre lines while a tape measure gives inside faces (안목); net area is what furniture gets, centre-line area matches a listing's 전용면적.
 
 D-017 · 2026-12-06 · Milestones: M0 setup; M1a drawing walls; M1b rooms, openings and tracing; M2 furniture and the study catalogue; M3 elevations and sections; M4 realistic 3D; M5 RCP and site plan; M6 export and polish. Each step is deployed and the owner tries it on a computer and the iPad before the next one starts. — Small steps the owner can test; 3D waits so it doesn't slow the 2D core.
+
+D-018 · 2026-12-06 · Freehand notes: a separate markup layer for notes, arrows and circles drawn with the Pencil, a finger or the mouse. Note strokes never become walls or furniture. Comes in M1b. — Useful while tracing an existing room, to mark sockets, radiators or things to measure.
+
+D-019 · 2026-12-06 · Furniture can be sketched with the Pencil. A sketch is cleaned into a shape — straight lines, rectangles, L-shapes and other polygons with square corners, circles, ellipses, arcs and smooth curves — and becomes either (a) a custom piece: the outline made solid to a given height, lifted off the floor if needed, with a material, shown in plan, elevations, sections and 3D like any furniture; or (b) a catalogue search that suggests pieces matching the sketch's size and shape. Comes in M2. Extends D-006: furniture is no longer only catalogue items built in code. — The owner's idea: faster layout, and odd shapes the catalogue doesn't have (an L-shaped built-in desk, a round rug).
+
+D-020 · 2026-12-06 · One Snap switch in the toolbar controls everything drawn. ON: walls lock to the grid, to 0/45/90° and to other walls; furniture sketches and notes are cleaned into shapes. OFF: everything keeps what was drawn (lightly smoothed), but a wall that ends close to another still joins it. Holding Alt on a keyboard switches snapping off while held. — One switch is simple to remember on the iPad; without the join, a gap too small to see would stop a room being recognised.
