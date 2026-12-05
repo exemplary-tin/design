@@ -1,0 +1,70 @@
+# Design — browser interior design tool
+
+What this project is, why it exists, and every decision made along the way.
+
+**Decision log format:** `D-NNN · YYYY-MM-DD · decision — rationale`.
+Append-only: when a decision changes, a new line says `supersedes D-NNN` and the old line stays.
+This repo is public: personal details stay out of it (D-008).
+
+---
+
+## Starting point (2026-12-06)
+
+The owner wants a web-based interior design tool in the spirit of SketchUp, Floorplanner and Homestyler, where the
+**2D floor plan is the main workspace** and most furniture placing happens. Interior elevations and sections update
+live as the plan changes; a reflected ceiling plan (RCP) and a site plan are optional views. When the 2D work is
+done, a 3D toggle (three.js) shows the result, with zoom, WASD to move and Q/E to turn.
+
+The full plan agreed in the first conversation — model, views, stack, folder layout, milestones, risks — is
+summarised in the decisions below; the milestone list is D-017.
+
+## Owner's context (2026-12-06)
+
+Facts, not decisions.
+
+- **Uses, in order:** laying out furniture in existing rooms (first a study / workroom), and later designing a
+  house of the owner's own. A separate private repo records the owner's taste for that house.
+- **Devices:** several computers and an iPad with Apple Pencil.
+- **How the owner works:** usually through a remote-control session from another device, so a file on the build
+  PC doesn't reach them on its own; screenshots and links are sent into the session.
+- **Drawing background:** the owner thinks in architectural drawing types (plan, elevation, section, RCP, site plan).
+
+## Open questions
+
+- None yet. M0 asks the owner to confirm the site and the Pencil check on the iPad.
+
+## Decision log
+
+D-001 · 2026-12-06 · Talk before build: no build until a plain-language conversation settles what and why; each choice is raised as a question with a recommendation and its reasoning. — The owner's first principle across projects.
+
+D-002 · 2026-12-06 · Keep this decision log in `docs/DESIGN.md`, one line per decision, append-only. — The reasoning stays readable later; same convention as the owner's other projects.
+
+D-003 · 2026-12-06 · Purpose: existing rooms first (one floor, furniture layout), the owner's own house later. Every element carries a level id and project files carry a schema version from v1, so floors, a site and exterior views can be added without breaking old files. — Existing rooms are the near-term need; the house is years away, but files made now should still open then.
+
+D-004 · 2026-12-06 · One model, many drawings: everything is stored once as numbers (integer mm); plan, elevations, sections, RCP, site plan and 3D are generated from it and never edited separately. — The views can't disagree, and elevations and sections update live for free.
+
+D-005 · 2026-12-06 · The 2D floor plan is the main workspace. Elevations and sections open in a split view beside it and update live; RCP and site plan are optional views; 3D is a toggle used after the 2D work. — The owner's brief.
+
+D-006 · 2026-12-06 · Furniture is low-poly geometry built in code with editable sizes, not limited to boxes and cylinders (tapered legs, cushions, turned and extruded shapes). Plan symbols and elevation drawings are derived from the same mesh as vector line drawings with hidden lines removed. — One definition keeps every view consistent; the owner is fine with low poly; vector lines stay crisp and printable.
+
+D-007 · 2026-12-06 · Toolchain: Node.js LTS (26.13.1 installed on the build PC), Vite, TypeScript, React for the panels, SVG for 2D drawings, three.js for 3D, Vitest for tests. — Type checking and tests catch geometry mistakes as the app grows to many thousands of lines.
+
+D-008 · 2026-12-06 · Hosting: a free public site on GitHub Pages from the public repo `exemplary-tin/design`. Only the app's code is public: project files, plan images and personal details never go in the repo, and commits use the GitHub noreply address. — The owner wants to use it from several computers and an iPad; Pages is free for public repos.
+
+D-009 · 2026-12-06 · Touch from the start: mouse, finger and Apple Pencil go through one input layer (Pointer Events); a later milestone polishes the iPad side. — Adding touch afterwards would mean reworking the editor.
+
+D-010 · 2026-12-06 · Projects travel as `.json` files the owner saves in their own synced cloud folder (iCloud Drive, Google Drive, OneDrive); browser autosave is only a safety net. No accounts, no server. — Free and private, plain files; browsers (Safari especially) may clear their storage.
+
+D-011 · 2026-12-06 · Existing rooms come in two ways: typed tape measurements, and tracing over an imported floor-plan image whose scale is set by two points of known distance. — Floor plans of Korean apartments are easy to find, and tracing is the fastest way in.
+
+D-012 · 2026-12-06 · Keys: in 2D, WASD pans and Q/E rotate the selected item by 15° (Shift: 90°); in 3D, WASD moves and Q/E turns the camera. — Plans stay north-up, so turning furniture is the common action.
+
+D-013 · 2026-12-06 · Plan style: an architectural black-and-white drawing by default, with a presentation toggle that tints floors by finish and furniture by material. — A drawing that can be printed or handed to an architect, plus Floorplanner-style readability when wanted.
+
+D-014 · 2026-12-06 · 3D look: as realistic as possible — PBR textures, HDRI sky light, sun with soft shadows, ambient occlusion, tone mapping and a progressive path-traced Render button — with quality presets for the iPad. The owner chose this over the recommended lighter "clean model" look. — The owner's choice; it comes at M4, after the 2D core, so it doesn't slow the plan work.
+
+D-015 · 2026-12-06 · The first furniture catalogue is for a study / workroom. — The first room the owner wants to lay out.
+
+D-016 · 2026-12-06 · Walls can be drawn by their centre line or their inside face. Room labels show net floor area in m² and 평 (1평 = 400/121 m²), with an option for centre-line area. UI in English, lengths in mm. — 평면도 dimensions are to centre lines while a tape measure gives inside faces (안목); net area is what furniture gets, centre-line area matches a listing's 전용면적.
+
+D-017 · 2026-12-06 · Milestones: M0 setup; M1a drawing walls; M1b rooms, openings and tracing; M2 furniture and the study catalogue; M3 elevations and sections; M4 realistic 3D; M5 RCP and site plan; M6 export and polish. Each step is deployed and the owner tries it on a computer and the iPad before the next one starts. — Small steps the owner can test; 3D waits so it doesn't slow the 2D core.
