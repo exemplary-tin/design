@@ -14,7 +14,7 @@ Needs Node.js 26 or later.
 
 ```sh
 npm install
-npm run dev      # http://localhost:5173/
+npm run dev      # http://localhost:5173/design/
 npm test         # unit tests
 npm run build    # production build into dist/
 ```

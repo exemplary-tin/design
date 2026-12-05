@@ -34,8 +34,9 @@ Live at https://exemplary-tin.github.io/design/ (deployed by `.github/workflows/
 
 ## Commands
 Node.js is installed at `C:\Program Files\nodejs` (a shell started before the install may need it added to PATH).
-- `npm run dev` — dev server at http://localhost:5173/
+- `npm run dev` — dev server at http://localhost:5173/design/
 - `npm test` — unit tests (Vitest)
+- `npm run e2e` — browser tests (Playwright: desktop Chromium + WebKit iPad emulation) against the built site
 - `npm run build` — type check + production build into `dist/` (served under `/design/`)
 - `npm run preview` — serve the built `dist/` at http://localhost:4173/design/
 

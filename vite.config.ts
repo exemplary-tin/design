@@ -12,9 +12,10 @@ function buildSha(): string {
   }
 }
 
-export default defineConfig(({ command }) => ({
-  // GitHub Pages serves the site under /design/ (repo name); the dev server serves it at /.
-  base: command === 'build' ? '/design/' : '/',
+export default defineConfig({
+  // GitHub Pages serves the site under /design/ (the repo name). Dev and preview use the same path,
+  // so a path that works locally also works live.
+  base: '/design/',
   plugins: [react()],
   define: {
     __BUILD_SHA__: JSON.stringify(buildSha()),
@@ -23,4 +24,4 @@ export default defineConfig(({ command }) => ({
   test: {
     include: ['src/**/*.test.ts'],
   },
-}))
+})
