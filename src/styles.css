@@ -104,7 +104,22 @@ button:focus-visible {
   border-color: var(--rule);
 }
 
+.workspace {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
 .stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.plan-wrap {
+  /* Always the second row, so the plan keeps its size when the settings bar above it comes and goes. */
+  grid-row: 2;
   position: relative;
   overflow: hidden;
 }
@@ -213,7 +228,8 @@ button:focus-visible {
   position: absolute;
   top: 12px;
   left: max(12px, env(safe-area-inset-left));
-  width: min(560px, calc(100% - 24px));
+  width: min(780px, calc(100% - 24px));
+  z-index: 3;
   padding: 14px 16px 12px;
   border: 1px solid var(--ink);
   border-radius: var(--radius);
@@ -243,7 +259,7 @@ button:focus-visible {
 
 .help-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 8px 24px;
 }
 
@@ -278,4 +294,348 @@ button:focus-visible {
   color: var(--accent);
   font-size: 13px;
   font-weight: 600;
+}
+
+/* Top bar actions */
+.bar-group {
+  display: flex;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.bar-btn:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.snap-btn[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.status-right {
+  display: flex;
+  gap: 12px;
+}
+
+.free {
+  color: var(--accent);
+}
+
+/* Tools down the left */
+.tool-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 6px max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  border-right: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.tool-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 60px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 12px;
+}
+
+.tool-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.tool-btn[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+/* Settings bar above the plan */
+.options-bar {
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.opt-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.opt-label,
+.num-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chip {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-color: var(--rule);
+  border-radius: 999px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.num-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.num-field input {
+  width: 6.5em;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 16px system-ui, -apple-system, 'Segoe UI', sans-serif; /* 16px: iPad doesn't zoom into the field */
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.num-field input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.options-bar .num-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.options-bar .num-field:not(.opt-group .num-field) .num-label {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+}
+
+.num-unit {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Walls on the plan: solid architectural poché, drawn as one shape */
+.poche {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 0.5px;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Each wall's own outline: invisible, keeps the wall's id in the drawing */
+.wall {
+  fill: none;
+  stroke: none;
+}
+
+.wall-selected {
+  fill: rgb(210 69 43 / 0.35);
+  stroke: var(--accent);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.wall-draft {
+  fill: rgb(27 27 27 / 0.35);
+  stroke: rgb(27 27 27 / 0.6);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.plan-svg.tool-wall {
+  cursor: crosshair;
+}
+
+.plan-svg.tool-select {
+  cursor: default;
+}
+
+.draft-ui,
+.snap {
+  pointer-events: none;
+}
+
+.draft-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.draft-corner {
+  fill: var(--sheet);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.snap {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.snap-free circle,
+.snap-length circle,
+.snap-angle circle,
+.snap-grid circle {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.snap-start circle {
+  fill: rgb(210 69 43 / 0.15);
+}
+
+.snap-guide {
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.len-label rect {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.len-label text,
+.typed-hint {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.len-label.is-typed rect {
+  fill: var(--ink);
+}
+
+.len-label.is-typed text {
+  fill: var(--sheet);
+}
+
+.draw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-left: auto;
+}
+
+button:disabled,
+.draw-len input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.draw-len {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.draw-len input {
+  width: 6.5em;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 16px system-ui, -apple-system, 'Segoe UI', sans-serif; /* 16px: iPad doesn't zoom into the field */
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.draw-len input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.chip.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.status-hint {
+  color: var(--ink);
+}
+
+/* Properties panel */
+.props {
+  position: absolute;
+  top: 12px;
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(300px, calc(100% - 24px));
+  padding: 14px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.1);
+}
+
+.props h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.props .num-field {
+  justify-content: space-between;
+}
+
+.props-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.danger {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 700px) {
+  .tool-btn {
+    width: 52px;
+  }
 }

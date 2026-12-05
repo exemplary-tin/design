@@ -1,19 +1,7 @@
-﻿import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { camera, planBox, useTool } from './helpers'
 
-/** M1a step 1: the plan canvas ??grid, scale bar and moving around. */
-
-async function camera(page: Page) {
-  const plan = page.getByTestId('plan')
-  const [zoom, cx, cy] = await Promise.all(['data-zoom', 'data-cx', 'data-cy'].map((a) => plan.getAttribute(a)))
-  return { zoom: Number(zoom), cx: Number(cx), cy: Number(cy) }
-}
-
-async function planCentre(page: Page) {
-  const box = await page.getByTestId('plan').boundingBox()
-  if (!box) throw new Error('plan not visible')
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2, box }
-}
+/** M1a step 1: the plan canvas — grid, scale bar and moving around. */
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
@@ -30,13 +18,12 @@ test('shows the grid, the scale bar and the controls', async ({ page }) => {
 test('wheel zooms in about the pointer', async ({ page, isMobile }) => {
   test.skip(isMobile, 'no wheel on the iPad')
   const before = await camera(page)
-  const c = await planCentre(page)
-  await page.mouse.move(c.x + 200, c.y + 100) // clear of the Controls panel (top left)
+  const box = await planBox(page)
+  await page.mouse.move(box.x + box.width / 2 + 200, box.y + box.height / 2 + 60)
   await page.mouse.wheel(0, -300)
   await expect.poll(async () => (await camera(page)).zoom).toBeGreaterThan(before.zoom * 1.3)
-  const after = await camera(page)
   // Zooming about a point right of centre moves the camera centre towards it.
-  expect(after.cx).toBeGreaterThan(before.cx)
+  expect((await camera(page)).cx).toBeGreaterThan(before.cx)
 })
 
 test('W A S D move the view', async ({ page, isMobile }) => {
@@ -53,20 +40,24 @@ test('W A S D move the view', async ({ page, isMobile }) => {
   expect(after.zoom).toBe(before.zoom)
 })
 
-test('dragging with the mouse moves the drawing with it', async ({ page, isMobile }) => {
+test('with the Select tool, dragging empty paper moves the drawing', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse test runs on desktop')
+  await page.getByRole('button', { name: 'Close controls' }).click()
+  await useTool(page, 'Select')
   const before = await camera(page)
-  const c = await planCentre(page)
-  await page.mouse.move(c.x, c.y)
+  const box = await planBox(page)
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(c.x + 100, c.y + 50, { steps: 5 })
+  await page.mouse.move(x + 100, y + 50, { steps: 5 })
   await page.mouse.up()
   const after = await camera(page)
   expect(after.cx).toBeCloseTo(before.cx - 100 / before.zoom, 3)
   expect(after.cy).toBeCloseTo(before.cy + 50 / before.zoom, 3)
 })
 
-test('two fingers pinch to zoom', async ({ page }) => {
+test('two fingers pinch to zoom, and never draw a wall', async ({ page }) => {
   const before = await camera(page)
   await page.evaluate(() => {
     const svg = document.querySelector('[data-testid="plan"]')!
@@ -94,6 +85,8 @@ test('two fingers pinch to zoom', async ({ page }) => {
     send('pointerup', 2, x + 100)
   })
   await expect.poll(async () => (await camera(page)).zoom).toBeCloseTo(before.zoom * 2, 6)
+  await expect(page.getByTestId('walls')).toHaveAttribute('data-wall-count', '0')
+  await expect(page.getByTestId('typed-length')).toBeDisabled()
 })
 
 test('zoom buttons and Fit', async ({ page }) => {

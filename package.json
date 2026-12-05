@@ -14,8 +14,11 @@
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
+    "immer": "^11.2.14",
+    "nanoid": "^6.0.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

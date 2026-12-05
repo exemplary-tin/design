@@ -15,8 +15,13 @@ import {
   wheelZoomFactor,
 } from '../input/navigation'
 import type { PinchStart } from '../input/navigation'
+import type { Project } from '../model/types'
+import { useEditor } from '../store/editor'
+import { tools } from '../tools'
+import type { ToolPointer } from '../tools/types'
+import { PlanLayers } from './PlanLayers'
 
-/** What "Fit" shows while the plan is still empty: a 10 m × 8 m area from the origin. */
+/** What "Fit" shows while the plan is empty: a 10 m × 8 m area from the origin. */
 const EMPTY_EXTENT: Bounds = { minX: 0, minY: 0, maxX: 10_000, maxY: 8_000 }
 /** Key panning speed, screen pixels per second (Shift: × 2.5). */
 const KEY_PAN_SPEED = 700
@@ -25,25 +30,37 @@ const KEY_ZOOM_STEP = 1.25
 type Gesture =
   | { kind: 'drag'; id: number; from: Vec2; cam: Camera2D }
   | { kind: 'pinch'; ids: [number, number]; start: PinchStart }
+  | { kind: 'tool'; id: number }
 
 interface Props {
   /** Plan position under the mouse or hovering Pencil, or null when it leaves. */
   onCursor?: (p: Vec2 | null) => void
 }
 
+function planExtent(p: Project): Bounds | null {
+  const nodes = Object.values(p.nodes)
+  if (nodes.length === 0) return null
+  const xs = nodes.map((n) => n.x)
+  const ys = nodes.map((n) => n.y)
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) }
+}
+
 /**
- * The plan drawing area. Step 1 of M1a: grid, scale bar and moving around (drag, pinch, wheel,
- * WASD, buttons). Tools hook into the same pointer handling from step 2.
+ * The plan drawing area: moving around (drag, pinch, wheel, WASD, buttons) and handing presses to the
+ * active tool. Fingers and Pencil (D-009): a second finger turns any press into a pinch; once a Pencil
+ * has been used, fingers only pan and select while the Pencil draws.
  */
 export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [vp, setVp] = useState<Viewport>({ width: 0, height: 0 })
   const [cam, setCam] = useState<Camera2D | null>(null)
+  const toolId = useEditor((s) => s.tool)
   // The refs are the source of truth for event handlers; state only triggers re-rendering.
   const camRef = useRef<Camera2D | null>(null)
   const vpRef = useRef<Viewport>(vp)
   const pointers = useRef(new Map<number, { p: Vec2; type: string }>())
   const gesture = useRef<Gesture | null>(null)
+  const spaceHeld = useRef(false)
 
   const setCamera = useCallback((next: Camera2D) => {
     camRef.current = next
@@ -51,7 +68,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
   }, [])
 
   const fit = useCallback(() => {
-    if (vpRef.current.width > 0) setCamera(fitBounds(EMPTY_EXTENT, vpRef.current))
+    if (vpRef.current.width > 0) setCamera(fitBounds(planExtent(useEditor.getState().project) ?? EMPTY_EXTENT, vpRef.current, 64))
   }, [setCamera])
 
   const zoomCentre = useCallback(
@@ -63,20 +80,43 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     [setCamera],
   )
 
-  // Track the drawing area's size; fit the view the first time it is known.
+  // Track the drawing area's size and place. When it changes (a settings bar appears, the iPad
+  // rotates), the camera shifts so the drawing stays exactly where it was on screen. The first time,
+  // the view is fitted. Also called before handling a press, in case layout changed a moment ago.
+  const rectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null)
+  const syncViewport = useCallback(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const r = svg.getBoundingClientRect()
+    if (r.width === 0 || r.height === 0) return
+    const prev = rectRef.current
+    if (prev && prev.left === r.left && prev.top === r.top && prev.width === r.width && prev.height === r.height) return
+    rectRef.current = { left: r.left, top: r.top, width: r.width, height: r.height }
+    vpRef.current = { width: r.width, height: r.height }
+    setVp(vpRef.current)
+    const c = camRef.current
+    if (!c) {
+      fit()
+    } else if (prev) {
+      setCamera({
+        cx: c.cx + (r.left - prev.left + (r.width - prev.width) / 2) / c.zoom,
+        cy: c.cy + (prev.top - r.top + (prev.height - r.height) / 2) / c.zoom,
+        zoom: c.zoom,
+      })
+    }
+  }, [fit, setCamera])
+
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
-    const resize = new ResizeObserver((entries) => {
-      const r = entries[0]?.contentRect
-      if (!r || r.width === 0 || r.height === 0) return
-      vpRef.current = { width: r.width, height: r.height }
-      setVp(vpRef.current)
-      if (!camRef.current) fit()
-    })
+    const resize = new ResizeObserver(syncViewport)
     resize.observe(svg)
-    return () => resize.disconnect()
-  }, [fit])
+    window.addEventListener('resize', syncViewport)
+    return () => {
+      resize.disconnect()
+      window.removeEventListener('resize', syncViewport)
+    }
+  }, [syncViewport])
 
   // Wheel: zoom about the cursor; a sideways trackpad swipe pans. Registered by hand because
   // React's wheel listener is passive and could not stop the page from scrolling.
@@ -99,7 +139,8 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     return () => svg.removeEventListener('wheel', onWheel)
   }, [setCamera])
 
-  // Keys: WASD move the view while held (Shift: faster); + / − zoom; F fits.
+  // Keys: the active tool first (lengths, Enter, Esc, Delete…), then moving around:
+  // WASD while held (Shift: faster), + / − zoom, F fits. Space held: drag pans. Alt held: snapping off.
   useEffect(() => {
     const held = new Set<string>()
     let shift = false
@@ -115,7 +156,22 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     }
     const onDown = (e: KeyboardEvent) => {
       shift = e.shiftKey
-      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === 'Alt') {
+        e.preventDefault()
+        useEditor.getState().setSnapSuspended(true)
+        return
+      }
+      if (isTypingTarget(e.target)) return
+      if (e.code === 'Space') {
+        spaceHeld.current = true
+        e.preventDefault()
+        return
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (tools[useEditor.getState().tool].key(e)) {
+        e.preventDefault()
+        return
+      }
       if (isPanKey(e.code)) {
         e.preventDefault()
         held.add(e.code)
@@ -131,8 +187,17 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     const onUp = (e: KeyboardEvent) => {
       shift = e.shiftKey
       held.delete(e.code)
+      if (e.code === 'Space') spaceHeld.current = false
+      if (e.key === 'Alt') {
+        e.preventDefault()
+        useEditor.getState().setSnapSuspended(false)
+      }
     }
-    const onBlur = () => held.clear()
+    const onBlur = () => {
+      held.clear()
+      spaceHeld.current = false
+      useEditor.getState().setSnapSuspended(false)
+    }
     window.addEventListener('keydown', onDown)
     window.addEventListener('keyup', onUp)
     window.addEventListener('blur', onBlur)
@@ -149,9 +214,18 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     return vec(e.clientX - r.left, e.clientY - r.top)
   }
 
+  function toolPointer(e: ReactPointerEvent<SVGSVGElement>, screen: Vec2, c: Camera2D): ToolPointer {
+    useEditor.getState().setSnapSuspended(e.altKey)
+    const type = e.pointerType === 'pen' || e.pointerType === 'touch' ? e.pointerType : 'mouse'
+    return { plan: screenToPlan(screen, c, vpRef.current), screen, type, zoom: c.zoom, time: e.timeStamp }
+  }
+
+  const tool = () => tools[useEditor.getState().tool]
+
   function onPointerDown(e: ReactPointerEvent<SVGSVGElement>) {
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return // right button: kept free
     e.preventDefault()
+    syncViewport()
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
     } catch {
@@ -164,22 +238,36 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     const touches = [...pointers.current].filter(([, v]) => v.type === 'touch')
     const [first, second] = touches
     if (e.pointerType === 'touch' && first && second) {
-      // A second finger turns any one-finger drag into a pinch.
+      // A second finger turns whatever the first one started into a pinch.
+      if (gesture.current?.kind === 'tool') tool().cancel()
       gesture.current = { kind: 'pinch', ids: [first[0], second[0]], start: { cam: c, a: first[1].p, b: second[1].p } }
-    } else if (!gesture.current) {
-      gesture.current = { kind: 'drag', id: e.pointerId, from: p, cam: c }
+      return
     }
+    if (gesture.current) return
+    const s = useEditor.getState()
+    const panOnly =
+      (e.pointerType === 'mouse' && (e.button === 1 || spaceHeld.current)) ||
+      (e.pointerType === 'touch' && s.penSeen && s.tool !== 'select')
+    if (!panOnly && tool().down(toolPointer(e, p, c))) gesture.current = { kind: 'tool', id: e.pointerId }
+    else gesture.current = { kind: 'drag', id: e.pointerId, from: p, cam: c }
   }
 
   function onPointerMove(e: ReactPointerEvent<SVGSVGElement>) {
     const p = local(e)
     const c = camRef.current
-    if (c && e.pointerType !== 'touch') onCursor?.(screenToPlan(p, c, vpRef.current))
+    if (!c) return
+    if (e.pointerType !== 'touch') onCursor?.(screenToPlan(p, c, vpRef.current))
     const entry = pointers.current.get(e.pointerId)
-    const g = gesture.current
-    if (!entry || !g) return
+    if (!entry) {
+      if (e.pointerType !== 'touch') tool().hover(toolPointer(e, p, c)) // mouse or hovering Pencil
+      return
+    }
     entry.p = p
-    if (g.kind === 'drag' && g.id === e.pointerId) {
+    const g = gesture.current
+    if (!g) return
+    if (g.kind === 'tool' && g.id === e.pointerId) {
+      tool().move(toolPointer(e, p, c))
+    } else if (g.kind === 'drag' && g.id === e.pointerId) {
       setCamera(dragCamera(g.cam, g.from, p))
     } else if (g.kind === 'pinch' && g.ids.includes(e.pointerId)) {
       const a = pointers.current.get(g.ids[0])?.p
@@ -191,17 +279,27 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
   function onPointerEnd(e: ReactPointerEvent<SVGSVGElement>) {
     pointers.current.delete(e.pointerId)
     const g = gesture.current
-    if (g?.kind === 'pinch' && g.ids.includes(e.pointerId)) {
+    const c = camRef.current
+    if (g?.kind === 'tool' && g.id === e.pointerId) {
+      if (e.type === 'pointercancel' || !c) tool().cancel()
+      else tool().up(toolPointer(e, local(e), c))
+      gesture.current = null
+    } else if (g?.kind === 'pinch' && g.ids.includes(e.pointerId)) {
       // One finger lifted: carry on as a drag with the finger that is still down.
       const rest = [...pointers.current].find(([, v]) => v.type === 'touch')
-      const c = camRef.current
       gesture.current = rest && c ? { kind: 'drag', id: rest[0], from: rest[1].p, cam: c } : null
     } else if (g?.kind === 'drag' && g.id === e.pointerId) {
       gesture.current = null
     }
   }
 
-  const drawing = useMemo(() => {
+  function onPointerLeave(e: ReactPointerEvent<SVGSVGElement>) {
+    if (e.pointerType === 'touch' || pointers.current.has(e.pointerId)) return
+    onCursor?.(null)
+    tool().leave()
+  }
+
+  const grid = useMemo(() => {
     if (!cam || vp.width === 0) return null
     const level = gridLevel(cam.zoom)
     const seen = visibleBounds(cam, vp)
@@ -236,7 +334,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     <div className="plan">
       <svg
         ref={svgRef}
-        className="plan-svg"
+        className={`plan-svg tool-${toolId}`}
         data-testid="plan"
         data-zoom={cam?.zoom}
         data-cx={cam?.cx}
@@ -247,21 +345,22 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-        onPointerLeave={(e) => e.pointerType !== 'touch' && onCursor?.(null)}
+        onPointerLeave={onPointerLeave}
       >
-        {drawing && (
+        {grid && cam && (
           <>
-            <path className="grid-minor" d={drawing.minor} style={{ opacity: drawing.minorAlpha }} />
-            <path className="grid-major" d={drawing.major} />
+            <path className="grid-minor" d={grid.minor} style={{ opacity: grid.minorAlpha }} />
+            <path className="grid-major" d={grid.major} />
             <path
               className="origin"
-              d={`M${drawing.origin.x - 8} ${drawing.origin.y}h16M${drawing.origin.x} ${drawing.origin.y - 8}v16`}
+              d={`M${grid.origin.x - 8} ${grid.origin.y}h16M${grid.origin.x} ${grid.origin.y - 8}v16`}
             />
+            <PlanLayers cam={cam} vp={vp} />
             <g className="scale-bar" data-testid="scale-bar">
-              <rect x={barX - 6} y={barY - 26} width={drawing.bar.px + 12} height={34} rx={4} className="scale-bg" />
-              <path d={`M${barX} ${barY - 6}V${barY}H${barX + drawing.bar.px}V${barY - 6}`} className="scale-line" />
+              <rect x={barX - 6} y={barY - 26} width={grid.bar.px + 12} height={34} rx={4} className="scale-bg" />
+              <path d={`M${barX} ${barY - 6}V${barY}H${barX + grid.bar.px}V${barY - 6}`} className="scale-line" />
               <text x={barX} y={barY - 11} className="scale-text">
-                {drawing.bar.label}
+                {grid.bar.label}
               </text>
             </g>
           </>
