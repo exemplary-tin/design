@@ -1,0 +1,19 @@
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+.vite/
+test-results/
+playwright-report/
+*.local
+
+# Project files never go in this public repo (D-008): designs, plan images, exports
+/projects/
+*.design.json
+*.underlay.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
