@@ -16,8 +16,8 @@ Live at https://exemplary-tin.github.io/design/ (deployed by `.github/workflows/
   a changed decision gets a new line that says `supersedes D-NNN`. Log only what the owner agreed.
 - **Public repo (D-008).** Never commit project files, floor-plan images, exports or personal details (the owner's
   site, location, age, email). Commits use the noreply address set in the repo's local git config.
-- **One step at a time (D-017).** Each milestone step is pushed, deployed and tried by the owner on a computer and
-  the iPad before the next step starts.
+- **One step at a time (D-017, D-022).** Each milestone step (or agreed group of steps) is pushed, deployed and
+  tried by the owner on a computer and the iPad before the next one starts.
 - The owner works through remote control: send screenshots with SendUserFile and give the Pages URL; a file on this
   PC doesn't reach them on its own.
 - Records in English; dates as `YYYY-MM-DD`; one commit per logical change, then push.
@@ -39,9 +39,19 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
 - `npm run e2e` — browser tests (Playwright: desktop Chromium + WebKit iPad emulation) against the built site
 - `npm run build` — type check + production build into `dist/` (served under `/design/`)
 - `npm run preview` — serve the built `dist/` at http://localhost:4173/design/
+- Add `?debug` to the URL to expose the editor store as `window.editor` (browser tests use it to read the model).
 
 ## Layout
-- `src/model/` — data types, units, schema and migrations (data only).
-- `src/` will grow into `commands/`, `geometry/`, `derive/`, `furniture/`, `views/`, `three/`, `input/`, `tools/`,
-  `store/`, `io/`, `ui/` as the milestones arrive (see the plan summarised in `docs/DESIGN.md`).
-- `docs/DESIGN.md` — decisions. `.github/workflows/deploy.yml` — build, test and deploy to Pages.
+- `src/model/` — data types (`types.ts`), units, ids, project defaults. Data only.
+- `src/commands/` — edits on a project: `walls.ts` (add a chain, delete, length, props), `normalize.ts` (runs after
+  every committed edit).
+- `src/geometry/` — pure maths: `vec`, `segment`, `frames` (axis conventions), `grid`, `snap`, `offset`,
+  `walls/joins.ts` (mitred wall outlines).
+- `src/derive/` — model → geometry, cached per project version.
+- `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), tool, settings, draft, selection.
+- `src/tools/` — plan tools (`wallTool`, `selectTool`) behind one `Tool` interface; `src/input/` — navigation maths.
+- `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (walls, draft, snap marks), panels and bars.
+- `tests/e2e/` — Playwright specs and helpers. `docs/DESIGN.md` — decisions. `.github/workflows/deploy.yml` —
+  test, build and deploy to Pages.
+- Still to come (see the plan in `docs/DESIGN.md`): `furniture/`, `views/` (elevation, section, RCP, site),
+  `three/`, `io/`.
