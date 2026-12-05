@@ -94,3 +94,9 @@ D-021 · 2026-12-06 · Drawing walls: tap (or click) each corner, or press-drag-
 D-022 · 2026-12-06 · Pace for M1a: steps 2 and 3 (drawing walls; clean corners, T-junctions and wall properties) are built and tried together, then steps 4 and 5 together. Supersedes D-017's "every step" cadence for M1a. — Step 2 alone would show overlapping ends at every corner, not worth trying on its own.
 
 D-023 · 2026-12-06 · Editing a wall's length moves the wall's end; walls joined there slide with it and keep their angles (a side wall stays upright when a room gets wider), the walls beyond them stretch, and a wall continuing in a straight line just stretches. — Built in M1a step 3 as a proposal and confirmed by the owner ("this is the intended behavior"); keeping right angles is what a room edit usually means.
+
+D-024 · 2026-12-06 · Opening the app brings back the last drawing from that browser automatically, with a notice offering "New project", and the view fits it. — The owner's choice: land where you left off, nothing to click each time; the real copies are the project files (D-010).
+
+D-025 · 2026-12-06 · In the Select tool, dragging on empty paper with a mouse or the Pencil draws a selection box: dragged rightwards it selects the walls inside it, leftwards the walls it touches; Shift adds. A finger on empty paper moves the view; middle-drag, Space+drag, WASD and the wheel move it on a computer. — The owner's choice; the convention of SketchUp and CAD tools, and on the iPad it keeps one-finger panning.
+
+D-026 · 2026-12-06 · Each browser keeps one autosaved drawing (the current one) as a safety net; all projects live as files in the owner's cloud folder. — The owner's choice: one place to look for projects, nothing to tidy up in the app, and no per-device lists drifting apart from the files.

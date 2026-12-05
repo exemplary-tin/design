@@ -40,18 +40,24 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
 - `npm run build` — type check + production build into `dist/` (served under `/design/`)
 - `npm run preview` — serve the built `dist/` at http://localhost:4173/design/
 - Add `?debug` to the URL to expose the editor store as `window.editor` (browser tests use it to read the model).
+- Browser tests force the fallback Save (download) and Open (file input) paths (`useFallbackFiles`), because Chrome's
+  own file pickers and the iPad share sheet can't be driven by a test; those two paths are checked by hand.
 
 ## Layout
 - `src/model/` — data types (`types.ts`), units, ids, project defaults. Data only.
-- `src/commands/` — edits on a project: `walls.ts` (add a chain, delete, length, props), `normalize.ts` (runs after
-  every committed edit).
+- `src/commands/` — edits on a project: `walls.ts` (add a chain, delete, length, props), `move.ts` (slide a wall,
+  move corners), `normalize.ts` (runs after every committed edit).
 - `src/geometry/` — pure maths: `vec`, `segment`, `frames` (axis conventions), `grid`, `snap`, `offset`,
   `walls/joins.ts` (mitred wall outlines).
 - `src/derive/` — model → geometry, cached per project version.
-- `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), tool, settings, draft, selection.
+- `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), tool, settings, draft, selection,
+  drag preview, file state, notices.
+- `src/io/` — `projectFile.ts` (file format, validation with valibot, migrations), `fileAccess.ts` (save in place on
+  Chrome/Edge, share sheet on iPad, download elsewhere; open), `autosave.ts` (one drawing per browser, IndexedDB).
 - `src/tools/` — plan tools (`wallTool`, `selectTool`) behind one `Tool` interface; `src/input/` — navigation maths.
-- `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (walls, draft, snap marks), panels and bars.
+- `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (walls, preview, handles, box, snap marks),
+  `fileActions.ts` (save/open/new/restore/autosave), panels and bars.
 - `tests/e2e/` — Playwright specs and helpers. `docs/DESIGN.md` — decisions. `.github/workflows/deploy.yml` —
   test, build and deploy to Pages.
 - Still to come (see the plan in `docs/DESIGN.md`): `furniture/`, `views/` (elevation, section, RCP, site),
-  `three/`, `io/`.
+  `three/`.
