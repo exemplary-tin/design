@@ -32,6 +32,9 @@ Facts, not decisions.
 - **M0 check (2026-12-06):** passed on the owner's devices. The iPad reports the Apple Pencil as a pen and a finger
   as touch, and the page doesn't scroll or zoom while drawing in the canvas.
 
+- **M1a check (2026-12-06):** passed on the owner's devices, including saving to and opening from the cloud folder
+  on Windows and the iPad.
+
 ## Open questions
 
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
@@ -100,3 +103,11 @@ D-024 · 2026-12-06 · Opening the app brings back the last drawing from that br
 D-025 · 2026-12-06 · In the Select tool, dragging on empty paper with a mouse or the Pencil draws a selection box: dragged rightwards it selects the walls inside it, leftwards the walls it touches; Shift adds. A finger on empty paper moves the view; middle-drag, Space+drag, WASD and the wheel move it on a computer. — The owner's choice; the convention of SketchUp and CAD tools, and on the iPad it keeps one-finger panning.
 
 D-026 · 2026-12-06 · Each browser keeps one autosaved drawing (the current one) as a safety net; all projects live as files in the owner's cloud folder. — The owner's choice: one place to look for projects, nothing to tidy up in the app, and no per-device lists drifting apart from the files.
+
+D-027 · 2026-12-06 · Automatic dimensions: each room shows its clear inside sizes (the tape-measure sizes that matter for furniture). The outside dimensions of an architectural drawing can be switched on when wanted; a dimension tool adds any others. — The owner's choice; laying out furniture is the first use (D-003).
+
+D-028 · 2026-12-06 · Tracing (D-011) imports PNG or JPG. HEIC photos and PDF floor plans are converted to PNG or JPG on import (a PDF page is chosen when there are several). The image is stored inside the project file, downscaled to at most 4096 px on its long side. PDF.js (Apache-2.0) reads PDFs; HEIC uses the browser's own decoder where it has one (Safari on the iPad and Mac) and otherwise libheif-js (LGPL-3.0), loaded only when needed as a separate file, which does not change this app's licence. — The owner's choice; iPad photos are HEIC and apartment brochures are often PDFs.
+
+D-029 · 2026-12-06 · The room-name list offers English names (Living room, Bedroom, Study, Kitchen, Bathroom, Entrance, Balcony, Dressing room, Utility room); any name can be typed, in any language. — The owner's choice; matches the English interface.
+
+D-030 · 2026-12-06 · Pace for M1b: built and tried in one round. Supersedes D-017's "every step" cadence for M1b. — The owner's choice.
