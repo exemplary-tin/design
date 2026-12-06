@@ -35,6 +35,10 @@ Facts, not decisions.
 - **M1a check (2026-12-06):** passed on the owner's devices, including saving to and opening from the cloud folder
   on Windows and the iPad.
 
+- **M1b check (2026-12-06):** passed on the owner's devices: rooms, doors and windows, tracing (HEIC photos too),
+  layers (hidden layers survive save and open on the other device) and moving room labels. Tapping a locked wall
+  offers no way to unlock it (only picking the Wall tool does); the owner is fine with that.
+
 ## Open questions
 
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
