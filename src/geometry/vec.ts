@@ -22,3 +22,11 @@ export const norm = (a: Vec2): Vec2 => {
 export const perpLeft = (a: Vec2): Vec2 => ({ x: -a.y, y: a.x })
 export const roundVec = (a: Vec2): Vec2 => ({ x: Math.round(a.x), y: Math.round(a.y) })
 export const eq = (a: Vec2, b: Vec2, tol = 0): boolean => Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol
+
+/** Turns a vector by `deg` degrees counter-clockwise. */
+export function rotate(v: Vec2, deg: number): Vec2 {
+  const r = (deg * Math.PI) / 180
+  const c = Math.cos(r)
+  const s = Math.sin(r)
+  return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }
+}

@@ -1,3 +1,5 @@
+import { produce } from 'immer'
+import { normalize } from '../commands/normalize'
 import { askToKeepStorage, readAutosave, writeAutosave } from '../io/autosave'
 import { SaveCancelled, hasFilePickers, pickProjectFile, readProjectFile, saveProject } from '../io/fileAccess'
 import type { SaveTarget } from '../io/fileAccess'
@@ -75,9 +77,10 @@ export async function openChosenFile(file: File, handle: SaveTarget) {
     ) {
       return
     }
-    const project = r.project.name ? r.project : { ...r.project, name: nameFromFileName(r.fileName) }
+    // Rooms are found from the walls: an older file gets its rooms here.
+    const project = produce(r.project.name ? r.project : { ...r.project, name: nameFromFileName(r.fileName) }, normalize)
     s.loadProject(project, { file: { name: r.fileName, handle: r.handle, savedAt: r.savedAt ?? Date.now() }, unsavedSince: null })
-    s.notify({ text: `Opened ${r.fileName}`, kind: 'info' })
+    s.notify({ text: r.migratedFrom ? `Opened ${r.fileName} (from an earlier version: rooms were found from its walls)` : `Opened ${r.fileName}`, kind: 'info' })
   } catch (e) {
     reportOpenError(e)
   }
@@ -100,7 +103,7 @@ export async function startAutosave(): Promise<() => void> {
   const entry = await readAutosave()
   if (entry && !isEmpty(entry.project)) {
     const unsaved = entry.fileSavedAt !== null && entry.changedAt <= entry.fileSavedAt ? null : entry.changedAt
-    useEditor.getState().loadProject(entry.project, {
+    useEditor.getState().loadProject(produce(entry.project, normalize), {
       file: { name: entry.fileName, handle: entry.handle ?? null, savedAt: entry.fileSavedAt },
       unsavedSince: unsaved,
       changedAt: entry.changedAt,

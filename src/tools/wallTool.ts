@@ -1,12 +1,12 @@
 import { addWallPath } from '../commands/walls'
-import { wallGeometry } from '../derive/plan'
 import { gridLevel } from '../geometry/grid'
 import { parseLength, snapPoint } from '../geometry/snap'
-import type { SnapResult, SnapTarget } from '../geometry/snap'
+import type { SnapResult } from '../geometry/snap'
 import { add, dist, norm, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { snapActive, useEditor } from '../store/editor'
 import type { WallDraft } from '../store/editor'
+import { drawSnapTargets, wallOfRef } from './common'
 import type { Tool, ToolPointer } from './types'
 
 /**
@@ -26,10 +26,9 @@ let lastPointer: ToolPointer | null = null
 
 function snapAt(e: ToolPointer, draft: WallDraft | null): SnapResult {
   const s = useEditor.getState()
-  const nodes: SnapTarget[] = Object.values(s.project.nodes).map((n) => ({ id: n.id, p: { x: n.x, y: n.y } }))
+  const { nodes, walls } = drawSnapTargets(s.project, s.wall.separator ? 'centre' : s.wall.reference)
   // The chain's own middle corners can be joined too (its first corner closes it; its last is `from`).
   draft?.points.slice(1, -1).forEach((p, i) => nodes.push({ id: `chain:${i + 1}`, p }))
-  const walls = [...wallGeometry(s.project).values()].map((g) => ({ id: g.id, a: g.a, b: g.b }))
   return snapPoint({
     raw: e.plan,
     from: draft?.points.at(-1) ?? null,
@@ -56,10 +55,16 @@ function update(draft: WallDraft) {
   useEditor.getState().setDraft(draft)
 }
 
-function commitChain(points: Vec2[], closed: boolean) {
+function commitChain(points: Vec2[], closed: boolean, endRef?: string) {
   const s = useEditor.getState()
-  s.commit(closed ? 'Draw room' : 'Draw walls', (p) => {
-    addWallPath(p, points, closed, { levelId: p.levels[0]!.id, ...s.wall })
+  const startRef = s.draft?.startRef
+  s.commit(closed ? 'Draw room' : s.wall.separator ? 'Draw room divider' : 'Draw walls', (p) => {
+    addWallPath(p, points, closed, {
+      levelId: p.levels[0]!.id,
+      ...s.wall,
+      joinStart: closed ? null : wallOfRef(p, startRef),
+      joinEnd: closed ? null : wallOfRef(p, endRef),
+    })
   })
   s.setDraft(null)
 }
@@ -79,10 +84,10 @@ function placeCorner(c: SnapResult | null) {
   const points = [...d.points, c.p]
   // Ending on an existing wall or corner joins it, and the chain is done.
   if (c.kind === 'node' || c.kind === 'wall') {
-    commitChain(points, false)
+    commitChain(points, false, c.ref)
     return
   }
-  update({ points, next: null, typed: '' })
+  update({ ...d, points, next: null, typed: '' })
 }
 
 /** End the chain, keeping the walls drawn so far. */
@@ -137,7 +142,8 @@ export const wallTool: Tool = {
     lastPointer = e
     let startedChain = false
     if (!s.draft) {
-      update({ points: [snapAt(e, null).p], next: null, typed: '' })
+      const first = snapAt(e, null)
+      update({ points: [first.p], next: null, typed: '', startRef: first.kind === 'wall' || first.kind === 'node' ? first.ref : undefined })
       s.setCursorSnap(null)
       startedChain = true
     } else {

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { fitBounds, panByScreen, planToScreen, screenToPlan, visibleBounds, zoomAtScreen } from '../geometry/frames'
 import type { Bounds, Camera2D, Viewport } from '../geometry/frames'
@@ -19,7 +20,10 @@ import type { Project } from '../model/types'
 import { useEditor } from '../store/editor'
 import { tools } from '../tools'
 import type { ToolPointer } from '../tools/types'
-import { PlanLayers } from './PlanLayers'
+import { apply, imageToPlan } from '../geometry/affine'
+import { PlanLayers, UnderlayLayer } from './PlanLayers'
+import { TextNoteInput } from './TextNoteInput'
+import { registerVisibleArea } from './viewport'
 
 /** What "Fit" shows while the plan is empty: a 10 m × 8 m area from the origin. */
 const EMPTY_EXTENT: Bounds = { minX: 0, minY: 0, maxX: 10_000, maxY: 8_000 }
@@ -38,10 +42,16 @@ interface Props {
 }
 
 function planExtent(p: Project): Bounds | null {
-  const nodes = Object.values(p.nodes)
-  if (nodes.length === 0) return null
-  const xs = nodes.map((n) => n.x)
-  const ys = nodes.map((n) => n.y)
+  const pts: Vec2[] = Object.values(p.nodes).map((n) => ({ x: n.x, y: n.y }))
+  if (pts.length === 0 && p.underlay) {
+    // Nothing drawn yet: fit the plan image instead.
+    const m = imageToPlan(p.underlay)
+    const { pxWidth: w, pxHeight: h } = p.underlay
+    for (const c of [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]) pts.push(apply(m, c))
+  }
+  if (pts.length === 0) return null
+  const xs = pts.map((n) => n.x)
+  const ys = pts.map((n) => n.y)
   return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) }
 }
 
@@ -55,6 +65,9 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
   const [vp, setVp] = useState<Viewport>({ width: 0, height: 0 })
   const [cam, setCam] = useState<Camera2D | null>(null)
   const toolId = useEditor((s) => s.tool)
+  const view = useEditor((s) => s.view)
+  const underlay = useEditor((s) => (s.preview ?? s.project).underlay)
+  const textAt = useEditor((s) => (s.ghost?.kind === 'text' ? s.ghost.at : null))
   const hoverKind = useEditor((s) => s.hover?.kind ?? null)
   // The refs are the source of truth for event handlers; state only triggers re-rendering.
   const camRef = useRef<Camera2D | null>(null)
@@ -66,6 +79,11 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
   const setCamera = useCallback((next: Camera2D) => {
     camRef.current = next
     setCam(next)
+  }, [])
+
+  useEffect(() => {
+    registerVisibleArea(() => (camRef.current && vpRef.current.width > 0 ? visibleBounds(camRef.current, vpRef.current) : null))
+    return () => registerVisibleArea(() => null)
   }, [])
 
   const fit = useCallback(() => {
@@ -94,17 +112,20 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     if (prev && prev.left === r.left && prev.top === r.top && prev.width === r.width && prev.height === r.height) return
     rectRef.current = { left: r.left, top: r.top, width: r.width, height: r.height }
     vpRef.current = { width: r.width, height: r.height }
-    setVp(vpRef.current)
-    const c = camRef.current
-    if (!c) {
-      fit()
-    } else if (prev) {
-      setCamera({
-        cx: c.cx + (r.left - prev.left + (r.width - prev.width) / 2) / c.zoom,
-        cy: c.cy + (prev.top - r.top + (prev.height - r.height) / 2) / c.zoom,
-        zoom: c.zoom,
-      })
-    }
+    // Render the new size and the shifted camera together, before the browser paints: no one-frame jump.
+    flushSync(() => {
+      setVp(vpRef.current)
+      const c = camRef.current
+      if (!c) {
+        fit()
+      } else if (prev) {
+        setCamera({
+          cx: c.cx + (r.left - prev.left + (r.width - prev.width) / 2) / c.zoom,
+          cy: c.cy + (prev.top - r.top + (prev.height - r.height) / 2) / c.zoom,
+          zoom: c.zoom,
+        })
+      }
+    })
   }, [fit, setCamera])
 
   // A different drawing was loaded (opened, restored, new): show all of it.
@@ -254,7 +275,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     const s = useEditor.getState()
     const panOnly =
       (e.pointerType === 'mouse' && (e.button === 1 || spaceHeld.current)) ||
-      (e.pointerType === 'touch' && s.penSeen && s.tool !== 'select')
+      (e.pointerType === 'touch' && s.penSeen && s.tool !== 'select' && s.tool !== 'move-image')
     if (!panOnly && tool().down(toolPointer(e, p, c))) gesture.current = { kind: 'tool', id: e.pointerId }
     else gesture.current = { kind: 'drag', id: e.pointerId, from: p, cam: c, moved: false }
   }
@@ -360,8 +381,9 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
       >
         {grid && cam && (
           <>
-            <path className="grid-minor" d={grid.minor} style={{ opacity: grid.minorAlpha }} />
-            <path className="grid-major" d={grid.major} />
+            {underlay && underlay.visible && view.underlay && <UnderlayLayer cam={cam} vp={vp} underlay={underlay} />}
+            {view.grid && <path className="grid-minor" d={grid.minor} style={{ opacity: grid.minorAlpha }} />}
+            {view.grid && <path className="grid-major" d={grid.major} />}
             <path
               className="origin"
               d={`M${grid.origin.x - 8} ${grid.origin.y}h16M${grid.origin.x} ${grid.origin.y - 8}v16`}
@@ -377,6 +399,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
           </>
         )}
       </svg>
+      {textAt && cam && <TextNoteInput x={planToScreen(textAt, cam, vp).x} y={planToScreen(textAt, cam, vp).y} />}
       <div className="zoom-controls">
         <button type="button" aria-label="Zoom in" onClick={() => zoomCentre(KEY_ZOOM_STEP)}>
           +

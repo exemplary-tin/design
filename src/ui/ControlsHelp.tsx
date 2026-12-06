@@ -1,4 +1,4 @@
-const KEY = 'design.help.closed.v3'
+const KEY = 'design.help.closed.v4'
 
 export function helpWasClosed(): boolean {
   try {
@@ -59,6 +59,17 @@ export function ControlsHelp({ onClose }: Props) {
           <dd>
             Arrows nudge · <kbd>Delete</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo
           </dd>
+        </dl>
+        <dl>
+          <dt>Rooms, doors, more</dt>
+          <dd>
+            <kbd>R</kbd> room rectangle: two corners, or type <kbd>3400</kbd> <kbd>x</kbd> <kbd>2800</kbd> <kbd>Enter</kbd>
+          </dd>
+          <dd>
+            <kbd>O</kbd> doors and windows: tap a wall · <kbd>C</kbd> column · <kbd>M</kbd> measure · <kbd>N</kbd> note
+          </dd>
+          <dd>Rooms are found from closed walls: tap inside one (Select) to name it</dd>
+          <dd>Trace image: import a plan picture, then Set scale with a length you know</dd>
         </dl>
         <dl>
           <dt>Files</dt>

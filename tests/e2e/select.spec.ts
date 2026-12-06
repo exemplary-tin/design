@@ -42,7 +42,9 @@ test.describe('with a mouse and keyboard', () => {
     await useTool(page, 'Select')
     await mouseDrag(page, [-1000, -1000], [5000, 4000])
     await expect(page.getByTestId('properties').getByRole('heading')).toHaveText('4 walls')
-    await clickPlan(page, 2000, 1500) // empty paper: clears
+    await clickPlan(page, 2000, 1500) // inside the room: selects the room
+    await expect(page.getByTestId('properties').getByRole('heading')).toHaveText('Room')
+    await clickPlan(page, 6000, 1500) // paper outside: clears
     await expect(page.getByTestId('properties')).toHaveCount(0)
     await mouseDrag(page, [4500, 1400], [3500, 1600])
     await expect(page.getByTestId('properties').getByRole('heading')).toHaveText('Wall')
@@ -69,7 +71,7 @@ test.describe('with a mouse and keyboard', () => {
   })
 })
 
-test('a finger on empty paper moves the view; a finger tap on a wall selects it, on paper clears', async ({ page, isMobile }) => {
+test('a finger on empty paper moves the view; a finger tap selects a wall or a room, and clears outside', async ({ page, isMobile }) => {
   await drawRoomOn(page, isMobile)
   await useTool(page, 'Select')
   const before = await camera(page)
@@ -78,5 +80,7 @@ test('a finger on empty paper moves the view; a finger tap on a wall selects it,
   await fingerTap(page, 2000, 0)
   await expect(page.getByTestId('properties')).toBeVisible()
   await fingerTap(page, 2000, 1500)
+  await expect(page.getByTestId('properties').getByRole('heading')).toHaveText('Room')
+  await fingerTap(page, 6000, 1500)
   await expect(page.getByTestId('properties')).toHaveCount(0)
 })

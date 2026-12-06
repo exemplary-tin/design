@@ -17,7 +17,10 @@
     "browser-fs-access": "^0.39.0",
     "idb-keyval": "^6.3.0",
     "immer": "^11.2.14",
+    "libheif-js": "^1.23.5",
     "nanoid": "^6.0.2",
+    "pdfjs-dist": "^6.5.438",
+    "polylabel": "^2.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "valibot": "^1.6.0",
@@ -26,6 +29,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
+    "@types/polylabel": "^2.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

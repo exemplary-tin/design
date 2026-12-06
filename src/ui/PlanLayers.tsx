@@ -1,14 +1,20 @@
 import { useMemo } from 'react'
+import { columnOutline } from '../commands/items'
 import { centreLine } from '../commands/walls'
-import { wallGeometry } from '../derive/plan'
+import { openingSymbol, planDrawing, polylinePath, roomArea } from '../derive/drawing'
+import { separatorLines, wallGeometry } from '../derive/plan'
+import { compose, imageToPlan, svgMatrix } from '../geometry/affine'
+import type { Affine } from '../geometry/affine'
 import { planToScreen, planToScreenMatrix } from '../geometry/frames'
 import type { Camera2D, Viewport } from '../geometry/frames'
+import { formatLength } from '../geometry/grid'
 import type { Rect } from '../geometry/segment'
 import type { SnapResult } from '../geometry/snap'
-import { dist, norm, perpLeft, sub } from '../geometry/vec'
+import { add, dist, norm, perpLeft, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { computeWallGeometry, polygonPath } from '../geometry/walls/joins'
-import type { Wall, WallNode } from '../model/types'
+import type { Note, Underlay, Wall, WallNode } from '../model/types'
+import { m2ToPyeong, mm2ToM2 } from '../model/units'
 import { useEditor } from '../store/editor'
 
 const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
@@ -18,7 +24,25 @@ interface Props {
   vp: Viewport
 }
 
-/** The model drawn on the plan: walls (poché), the selection, and the chain being drawn. */
+const planAffine = (cam: Camera2D, vp: Viewport): Affine => [cam.zoom, 0, 0, -cam.zoom, vp.width / 2 - cam.cx * cam.zoom, vp.height / 2 + cam.cy * cam.zoom]
+
+/** The plan image to trace over, drawn under the grid (D-011). */
+export function UnderlayLayer({ cam, vp, underlay }: Props & { underlay: Underlay }) {
+  return (
+    <image
+      className="underlay"
+      data-testid="underlay"
+      href={underlay.src}
+      width={underlay.pxWidth}
+      height={underlay.pxHeight}
+      preserveAspectRatio="none"
+      opacity={underlay.opacity}
+      transform={svgMatrix(compose(planAffine(cam, vp), imageToPlan(underlay)))}
+    />
+  )
+}
+
+/** The model drawn on the plan: walls, doors and windows, rooms, dimensions, notes, the selection, and tool previews. */
 export function PlanLayers({ cam, vp }: Props) {
   const committed = useEditor((s) => s.project)
   const preview = useEditor((s) => s.preview)
@@ -29,14 +53,21 @@ export function PlanLayers({ cam, vp }: Props) {
   const draft = useEditor((s) => s.draft)
   const cursorSnap = useEditor((s) => s.cursorSnap)
   const wall = useEditor((s) => s.wall)
+  const view = useEditor((s) => s.view)
+  const ghost = useEditor((s) => s.ghost)
+  const openingSettings = useEditor((s) => s.opening)
+  const columnSettings = useEditor((s) => s.column)
+  const noteColor = useEditor((s) => s.note.color)
   const geometry = wallGeometry(project)
+  const drawing = planDrawing(project)
+  const seps = separatorLines(project)
 
   // The chain being drawn, shown with its real thickness and corners.
   const chain = useMemo(() => {
     if (!draft) return null
     const closing = draft.next?.kind === 'start'
     const drawn = draft.next && !closing ? [...draft.points, draft.next.p] : draft.points
-    if (drawn.length < 2) return { drawn, polygons: [] as Vec2[][], closing }
+    if (drawn.length < 2 || wall.separator) return { drawn, polygons: [] as Vec2[][], closing }
     const line = centreLine(drawn, closing, wall)
     const nodes: Record<string, WallNode> = {}
     const walls: Record<string, Wall> = {}
@@ -48,27 +79,136 @@ export function PlanLayers({ cam, vp }: Props) {
     return { drawn, polygons: [...computeWallGeometry(nodes, walls).values()].map((g) => g.polygon), closing }
   }, [draft, wall])
 
-  // All walls as one shape, so the anti-aliasing seams at mitres disappear.
-  const poche = useMemo(() => [...geometry.values()].map((g) => polygonPath(g.polygon)).join(''), [geometry])
   const toScreen = (p: Vec2) => planToScreen(p, cam, vp)
   const matrix = planToScreenMatrix(cam, vp)
+  const selected = new Set(selection)
+  const notes = view.notes ? Object.values(project.notes) : []
+  const ghostWall = ghost?.kind === 'opening' ? geometry.get(ghost.wallId) : undefined
+  const ghostOpening =
+    ghost?.kind === 'opening' && ghostWall
+      ? openingSymbol(
+          {
+            id: 'ghost',
+            levelId: 'L1',
+            wallId: ghost.wallId,
+            kind: openingSettings.kind,
+            offset: ghost.offset,
+            width: openingSettings.width,
+            height: openingSettings.height,
+            sill: openingSettings.sill,
+            side: ghost.side,
+            hinge: ghost.hinge,
+          },
+          ghostWall.a,
+          ghostWall.dir,
+          ghostWall.thickness / 2,
+        )
+      : null
+  const outlineOf = (id: string) =>
+    geometry.get(id)?.polygon ?? drawing.openings.find((o) => o.id === id)?.outline ?? drawing.columns.find((c) => c.id === id)?.outline
 
   return (
     <>
-      <g transform={matrix} data-testid="walls" data-wall-count={geometry.size}>
-        <path className="poche" d={poche} />
+      <g transform={matrix} data-testid="walls" data-wall-count={geometry.size + seps.length} data-room-count={drawing.rooms.length}>
+        {drawing.rooms
+          .filter((r) => selected.has(r.room.id))
+          .map((r) => (
+            <path key={r.room.id} className="room-selected" d={polygonPath(r.shape.net) + r.shape.holes.map((h) => polygonPath(h.net)).join('')} fillRule="evenodd" />
+          ))}
+        <path className="poche" d={drawing.poche} />
         {[...geometry.values()].map((g) => (
           <path key={g.id} className="wall" data-wall-id={g.id} d={polygonPath(g.polygon)} />
         ))}
+        {seps.length > 0 && <path className="separator" d={seps.map((s) => `M${s.a.x} ${s.a.y}L${s.b.x} ${s.b.y}`).join('')} />}
+        <path className="opening-lines" data-testid="openings" data-count={drawing.openings.length} d={polylinePath(drawing.openings.flatMap((o) => o.lines.filter((l) => !l.dashed)))} />
+        <path className="opening-lines is-dashed" d={polylinePath(drawing.openings.flatMap((o) => o.lines.filter((l) => l.dashed)))} />
+        {notes
+          .filter((n) => n.kind !== 'text')
+          .map((n) => (
+            <path key={n.id} className={`note-stroke note-${n.color}${selected.has(n.id) ? ' is-selected' : ''}`} data-testid="note-stroke" d={polylinePath([{ points: n.points, closed: n.closed }])} />
+          ))}
+
         {selection.map((id) => {
           const g = geometry.get(id)
-          return g ? <path key={id} className="wall-selected" d={polygonPath(g.polygon)} /> : null
+          if (g) return <path key={id} className="wall-selected" d={polygonPath(g.polygon)} />
+          const s = seps.find((x) => x.id === id)
+          if (s) return <path key={id} className="sep-selected" d={`M${s.a.x} ${s.a.y}L${s.b.x} ${s.b.y}`} />
+          const outline = outlineOf(id)
+          return outline ? <path key={id} className="item-selected" d={polygonPath(outline)} /> : null
         })}
-        {hover?.kind === 'wall' && !selection.includes(hover.id) && geometry.get(hover.id) && (
-          <path className="wall-hover" d={polygonPath(geometry.get(hover.id)!.polygon)} />
-        )}
+        {hover && !selected.has(hover.id) && outlineOf(hover.id) && <path className="wall-hover" d={polygonPath(outlineOf(hover.id)!)} />}
+
         {chain && chain.polygons.length > 0 && <path className="wall-draft" d={chain.polygons.map(polygonPath).join('')} />}
+        {ghostOpening && (
+          <>
+            <path className="ghost-fill" d={polygonPath(ghostOpening.outline)} />
+            <path className="ghost-lines" d={polylinePath(ghostOpening.lines)} />
+          </>
+        )}
+        {ghost?.kind === 'column' && (
+          <path
+            className="ghost-fill"
+            d={polygonPath(
+              columnOutline({
+                id: '',
+                levelId: '',
+                x: ghost.at.x,
+                y: ghost.at.y,
+                width: columnSettings.width,
+                depth: columnSettings.round ? columnSettings.width : columnSettings.depth,
+                round: columnSettings.round,
+                rotation: 0,
+              }),
+            )}
+          />
+        )}
+        {ghost?.kind === 'rect' && <path className="ghost-outline" d={polygonPath([ghost.a, { x: ghost.b.x, y: ghost.a.y }, ghost.b, { x: ghost.a.x, y: ghost.b.y }])} />}
+        {ghost?.kind === 'stroke' && ghost.points.length > 1 && <path className={`note-stroke note-${noteColor}`} d={polylinePath([{ points: ghost.points }])} />}
       </g>
+
+      {drawing.rooms.map((r) => {
+        const at = toScreen(r.shape.label)
+        const area = mm2ToM2(roomArea(r, view.centreArea, drawing.columns))
+        return (
+          <g key={r.room.id} className="room-label" data-testid="room-label" data-room-id={r.room.id}>
+            <text x={at.x} y={at.y - 8} textAnchor="middle" className={r.room.name ? 'room-name' : 'room-name is-unnamed'}>
+              {r.room.name || 'Room'}
+            </text>
+            <text x={at.x} y={at.y + 8} textAnchor="middle" className="room-area" data-testid="room-area">
+              {area.toFixed(2)} m² · {m2ToPyeong(area).toFixed(1)}평
+            </text>
+            {view.roomSizes && r.size && (
+              <text x={at.x} y={at.y + 23} textAnchor="middle" className="room-size" data-testid="room-size">
+                {fmt.format(Math.round(r.size.width))} × {fmt.format(Math.round(r.size.depth))}
+              </text>
+            )}
+          </g>
+        )
+      })}
+      {view.roomSizes &&
+        drawing.rooms.flatMap((r) =>
+          r.dims.map(([a, b], i) => (
+            <DimView key={`${r.room.id}:${i}`} a={a} b={b} side={perpLeft(norm(sub(b, a)))} offsetMm={0} offsetPx={14} toScreen={toScreen} className="dim dim-inside" />
+          )),
+        )}
+      {view.outsideDims &&
+        drawing.outside.map((d, i) => <DimView key={i} a={d.a} b={d.b} side={d.side} offsetMm={d.offset} offsetPx={14} toScreen={toScreen} className="dim dim-outside" />)}
+      {Object.values(project.dimensions).map((d) => (
+        <DimView
+          key={d.id}
+          a={d.a}
+          b={d.b}
+          side={perpLeft(norm(sub(d.b, d.a)))}
+          offsetMm={d.offset}
+          offsetPx={0}
+          toScreen={toScreen}
+          className={selected.has(d.id) ? 'dim dim-user is-selected' : hover?.id === d.id ? 'dim dim-user is-hover' : 'dim dim-user'}
+          extension
+        />
+      ))}
+      {notes.map((n) => (
+        <NoteScreen key={n.id} note={n} toScreen={toScreen} selected={selected.has(n.id)} />
+      ))}
 
       {selection.length > 0 && (
         <g className="handles" data-testid="handles">
@@ -76,21 +216,15 @@ export function PlanLayers({ cam, vp }: Props) {
             const n = project.nodes[nodeId]
             if (!n) return null
             const sp = toScreen(n)
-            return (
-              <rect
-                key={nodeId}
-                className={hover?.kind === 'handle' && hover.id === nodeId ? 'handle is-hover' : 'handle'}
-                x={sp.x - 5}
-                y={sp.y - 5}
-                width={10}
-                height={10}
-              />
-            )
+            return <rect key={nodeId} className={hover?.kind === 'handle' && hover.id === nodeId ? 'handle is-hover' : 'handle'} x={sp.x - 5} y={sp.y - 5} width={10} height={10} />
           })}
         </g>
       )}
 
       {box && <SelectionBox box={box} toScreen={toScreen} />}
+      {ghost?.kind === 'rect' && <RectSize a={ghost.a} b={ghost.b} typed={ghost.typed} toScreen={toScreen} />}
+      {ghost?.kind === 'dimension' && <DimGhost g={ghost} toScreen={toScreen} />}
+      {ghost?.kind === 'calibrate' && <CalibrateGhost a={ghost.a} cursor={ghost.cursor} toScreen={toScreen} />}
 
       {chain && draft && (
         <g className="draft-ui">
@@ -108,9 +242,7 @@ export function PlanLayers({ cam, vp }: Props) {
             return <circle key={i} className="draft-corner" cx={s.x} cy={s.y} r={3.5} />
           })}
           {draft.next && <SnapMark snap={draft.next} toScreen={toScreen} />}
-          {draft.next && (
-            <LengthLabel from={toScreen(draft.points.at(-1)!)} to={toScreen(draft.next.p)} mm={dist(draft.points.at(-1)!, draft.next.p)} typed={draft.typed} />
-          )}
+          {draft.next && <LengthLabel from={toScreen(draft.points.at(-1)!)} to={toScreen(draft.next.p)} mm={dist(draft.points.at(-1)!, draft.next.p)} typed={draft.typed} />}
           {!draft.next && draft.typed && (
             <text className="typed-hint" x={toScreen(draft.points.at(-1)!).x + 12} y={toScreen(draft.points.at(-1)!).y - 12}>
               {draft.typed} mm
@@ -123,18 +255,112 @@ export function PlanLayers({ cam, vp }: Props) {
   )
 }
 
+/** A dimension line with ticks and its length, drawn `offsetMm` (plan) plus `offsetPx` (screen) to `side`. */
+function DimView(props: {
+  a: Vec2
+  b: Vec2
+  side: Vec2
+  offsetMm: number
+  offsetPx: number
+  toScreen: (p: Vec2) => Vec2
+  className: string
+  extension?: boolean
+}) {
+  const { a, b, side, offsetMm, offsetPx, toScreen, className, extension } = props
+  const a0 = toScreen(a)
+  const b0 = toScreen(b)
+  if (dist(a0, b0) < 36) return null
+  const sideScreen = norm(sub(toScreen(add(a, side)), a0))
+  const shift = (p: Vec2) => add(toScreen(add(p, scale(side, offsetMm))), scale(sideScreen, offsetPx))
+  const A = shift(a)
+  const B = shift(b)
+  const along = norm(sub(B, A))
+  const tick = (p: Vec2) => {
+    const d = scale(add(along, sideScreen), 4)
+    return `M${p.x - d.x} ${p.y - d.y}L${p.x + d.x} ${p.y + d.y}`
+  }
+  let angle = (Math.atan2(B.y - A.y, B.x - A.x) * 180) / Math.PI
+  if (angle > 90) angle -= 180
+  if (angle <= -90) angle += 180
+  const mid = add(scale(add(A, B), 0.5), scale(sideScreen, 9))
+  return (
+    <g className={className} data-testid="dimension">
+      {extension && <path className="dim-ext" d={`M${a0.x} ${a0.y}L${A.x + sideScreen.x * 3} ${A.y + sideScreen.y * 3}M${b0.x} ${b0.y}L${B.x + sideScreen.x * 3} ${B.y + sideScreen.y * 3}`} />}
+      <path className="dim-line" d={`M${A.x} ${A.y}L${B.x} ${B.y}${tick(A)}${tick(B)}`} />
+      <text x={mid.x} y={mid.y} transform={`rotate(${angle} ${mid.x} ${mid.y})`} textAnchor="middle" dominantBaseline="middle">
+        {fmt.format(Math.round(dist(a, b)))}
+      </text>
+    </g>
+  )
+}
+
+function NoteScreen({ note, toScreen, selected }: { note: Note; toScreen: (p: Vec2) => Vec2; selected: boolean }) {
+  if (note.kind === 'text') {
+    const at = toScreen(note.points[0]!)
+    return (
+      <text x={at.x} y={at.y} className={`note-text note-${note.color}${selected ? ' is-selected' : ''}`} data-testid="note-text">
+        {note.text}
+      </text>
+    )
+  }
+  if (note.kind === 'arrow' && note.points.length >= 2) {
+    const a = toScreen(note.points[0]!)
+    const b = toScreen(note.points[note.points.length - 1]!)
+    const d = norm(sub(a, b))
+    const n = perpLeft(d)
+    const l = add(b, add(scale(d, 12), scale(n, 6)))
+    const r = add(b, add(scale(d, 12), scale(n, -6)))
+    return <path className={`note-arrow note-${note.color}`} d={`M${l.x} ${l.y}L${b.x} ${b.y}L${r.x} ${r.y}`} />
+  }
+  return null
+}
+
 function SelectionBox({ box, toScreen }: { box: Rect & { touching: boolean }; toScreen: (p: Vec2) => Vec2 }) {
   const a = toScreen({ x: box.minX, y: box.maxY })
   const b = toScreen({ x: box.maxX, y: box.minY })
+  return <rect className={box.touching ? 'sel-box is-touching' : 'sel-box'} data-testid="selection-box" x={a.x} y={a.y} width={Math.max(0, b.x - a.x)} height={Math.max(0, b.y - a.y)} />
+}
+
+function RectSize({ a, b, typed, toScreen }: { a: Vec2; b: Vec2; typed: string; toScreen: (p: Vec2) => Vec2 }) {
+  const c = toScreen({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+  const text = typed ? `${typed} mm` : `${fmt.format(Math.abs(b.x - a.x))} × ${fmt.format(Math.abs(b.y - a.y))}`
+  const w = text.length * 7.4 + 16
   return (
-    <rect
-      className={box.touching ? 'sel-box is-touching' : 'sel-box'}
-      data-testid="selection-box"
-      x={a.x}
-      y={a.y}
-      width={Math.max(0, b.x - a.x)}
-      height={Math.max(0, b.y - a.y)}
-    />
+    <g className={typed ? 'len-label is-typed' : 'len-label'} data-testid="room-size-label">
+      <rect x={c.x - w / 2} y={c.y - 11} width={w} height={22} rx={11} />
+      <text x={c.x} y={c.y + 4.5} textAnchor="middle">
+        {text}
+      </text>
+    </g>
+  )
+}
+
+function DimGhost({ g, toScreen }: { g: { a: Vec2; b: Vec2 | null; offset: number; cursor: Vec2 }; toScreen: (p: Vec2) => Vec2 }) {
+  if (!g.b) {
+    const a = toScreen(g.a)
+    const c = toScreen(g.cursor)
+    return (
+      <g className="dim-ghost">
+        <circle cx={a.x} cy={a.y} r={4} />
+        <path d={`M${a.x} ${a.y}L${c.x} ${c.y}`} />
+        <text x={c.x + 10} y={c.y - 10}>
+          {formatLength(Math.round(dist(g.a, g.cursor)))}
+        </text>
+      </g>
+    )
+  }
+  return <DimView a={g.a} b={g.b} side={perpLeft(norm(sub(g.b, g.a)))} offsetMm={g.offset} offsetPx={0} toScreen={toScreen} className="dim dim-user is-ghost" extension />
+}
+
+function CalibrateGhost({ a, cursor, toScreen }: { a: Vec2 | null; cursor: Vec2 | null; toScreen: (p: Vec2) => Vec2 }) {
+  const c = cursor ? toScreen(cursor) : null
+  const p = a ? toScreen(a) : null
+  return (
+    <g className="calibrate-ghost">
+      {p && <circle cx={p.x} cy={p.y} r={6} />}
+      {p && c && <path d={`M${p.x} ${p.y}L${c.x} ${c.y}`} />}
+      {c && <path d={`M${c.x - 10} ${c.y}h20M${c.x} ${c.y - 10}v20`} />}
+    </g>
   )
 }
 

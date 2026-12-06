@@ -52,7 +52,9 @@ export function computeWallGeometry(
   const ends = new Map<Id, WallEnd[]>() // node id → wall ends meeting there
   const pos = (id: Id): Vec2 | undefined => nodes[id]
 
-  for (const wall of Object.values(walls)) {
+  // Room dividers (separators) have no body: they take no part in corners.
+  const solid = Object.values(walls).filter((w) => w.kind !== 'separator')
+  for (const wall of solid) {
     const a = pos(wall.a)
     const b = pos(wall.b)
     if (!a || !b) continue
@@ -97,7 +99,7 @@ export function computeWallGeometry(
   }
 
   const out = new Map<Id, WallGeometry>()
-  for (const wall of Object.values(walls)) {
+  for (const wall of solid) {
     const a = pos(wall.a)
     const b = pos(wall.b)
     const atA = ends.get(wall.a)?.find((e) => e.wall === wall && e.out.x * (b!.x - a!.x) + e.out.y * (b!.y - a!.y) > 0)

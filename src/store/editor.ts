@@ -7,7 +7,8 @@ import type { Rect } from '../geometry/segment'
 import type { SnapResult } from '../geometry/snap'
 import type { Vec2 } from '../geometry/vec'
 import { DEFAULT_WALL_HEIGHT, DEFAULT_WALL_THICKNESS, createProject } from '../model/project'
-import type { Id, Project } from '../model/types'
+import { OPENING_TYPES } from '../model/project'
+import type { Id, NoteColor, OpeningKind, Project } from '../model/types'
 
 enablePatches()
 
@@ -17,7 +18,7 @@ enablePatches()
  * drawn, selection — is not part of the history.
  */
 
-export type ToolId = 'select' | 'wall'
+export type ToolId = 'select' | 'wall' | 'room' | 'opening' | 'column' | 'dimension' | 'note' | 'calibrate' | 'move-image'
 
 export interface WallSettings {
   thickness: number
@@ -25,7 +26,50 @@ export interface WallSettings {
   reference: WallReference
   /** For open chains drawn by their inside face: which side the wall body goes. */
   side: WallSide
+  /** Draw invisible room dividers instead of walls. */
+  separator: boolean
 }
+
+export interface OpeningSettings {
+  kind: OpeningKind
+  width: number
+  height: number
+  sill: number
+}
+
+export interface ColumnSettings {
+  round: boolean
+  width: number
+  depth: number
+}
+
+export interface NoteSettings {
+  mode: 'pen' | 'arrow' | 'text'
+  color: NoteColor
+}
+
+/** What the plan shows (a per-device preference, not part of the project). */
+export interface ViewSettings {
+  /** Inside sizes of each room (D-027). */
+  roomSizes: boolean
+  /** Architect-style dimensions around the outside (D-027). */
+  outsideDims: boolean
+  notes: boolean
+  underlay: boolean
+  grid: boolean
+  /** Room labels show centre-line area instead of net area (D-016). */
+  centreArea: boolean
+}
+
+/** A tool's live preview, drawn on the plan (not part of the project). */
+export type Ghost =
+  | { kind: 'rect'; a: Vec2; b: Vec2; typed: string }
+  | { kind: 'opening'; wallId: Id; offset: number; side: 1 | -1; hinge: 'a' | 'b' }
+  | { kind: 'column'; at: Vec2 }
+  | { kind: 'dimension'; a: Vec2; b: Vec2 | null; offset: number; cursor: Vec2 }
+  | { kind: 'stroke'; points: Vec2[] }
+  | { kind: 'calibrate'; a: Vec2 | null; cursor: Vec2 | null }
+  | { kind: 'text'; at: Vec2 }
 
 /** The chain of walls being drawn, before it is committed. */
 export interface WallDraft {
@@ -34,6 +78,8 @@ export interface WallDraft {
   next: SnapResult | null
   /** Length being typed, as text. */
   typed: string
+  /** The wall (or corner) the chain started on, so its first wall can join it. */
+  startRef?: string
 }
 
 /** The file the drawing was last saved to or opened from. */
@@ -68,6 +114,13 @@ export interface EditorState {
   /** Alt held on a keyboard: snapping off while held. */
   snapSuspended: boolean
   wall: WallSettings
+  opening: OpeningSettings
+  column: ColumnSettings
+  note: NoteSettings
+  view: ViewSettings
+  ghost: Ghost | null
+  /** Set-scale: the two points picked on the plan image, waiting for the real length. */
+  calibration: { a: Vec2; b: Vec2 } | null
   draft: WallDraft | null
   /** Where a new chain would start (shown before the first tap). */
   cursorSnap: SnapResult | null
@@ -79,7 +132,7 @@ export interface EditorState {
   /** The selection box being dragged, in plan mm; `touching` selects walls it touches, else walls inside. */
   box: (Rect & { touching: boolean }) | null
   /** What the pointer is over in the Select tool. */
-  hover: { kind: 'wall' | 'handle'; id: Id } | null
+  hover: { kind: 'wall' | 'handle' | 'item'; id: Id } | null
   file: FileState
   /** When the drawing last changed after its last save (null: nothing unsaved). */
   unsavedSince: number | null
@@ -96,6 +149,12 @@ export interface EditorState {
   setSnap(on: boolean): void
   setSnapSuspended(on: boolean): void
   setWall(settings: Partial<WallSettings>): void
+  setOpening(settings: Partial<OpeningSettings>): void
+  setColumn(settings: Partial<ColumnSettings>): void
+  setNote(settings: Partial<NoteSettings>): void
+  setView(settings: Partial<ViewSettings>): void
+  setGhost(ghost: Ghost | null): void
+  setCalibration(c: EditorState['calibration']): void
   setDraft(draft: WallDraft | null): void
   setCursorSnap(s: SnapResult | null): void
   select(ids: Id[]): void
@@ -110,6 +169,26 @@ export interface EditorState {
   notify(notice: Notice | null): void
 }
 
+const VIEW_KEY = 'design.view.v1'
+const DEFAULT_VIEW: ViewSettings = { roomSizes: true, outsideDims: false, notes: true, underlay: true, grid: true, centreArea: false }
+
+function loadView(): ViewSettings {
+  try {
+    const raw = localStorage.getItem(VIEW_KEY)
+    return raw ? { ...DEFAULT_VIEW, ...(JSON.parse(raw) as Partial<ViewSettings>) } : DEFAULT_VIEW
+  } catch {
+    return DEFAULT_VIEW
+  }
+}
+
+function saveView(v: ViewSettings) {
+  try {
+    localStorage.setItem(VIEW_KEY, JSON.stringify(v))
+  } catch {
+    // Storage unavailable: the choice lasts until the page is closed.
+  }
+}
+
 export const useEditor = create<EditorState>()((set, get) => ({
   project: createProject(),
   past: [],
@@ -117,7 +196,13 @@ export const useEditor = create<EditorState>()((set, get) => ({
   tool: 'wall',
   snap: true,
   snapSuspended: false,
-  wall: { thickness: DEFAULT_WALL_THICKNESS, height: DEFAULT_WALL_HEIGHT, reference: 'centre', side: 'right' },
+  wall: { thickness: DEFAULT_WALL_THICKNESS, height: DEFAULT_WALL_HEIGHT, reference: 'centre', side: 'right', separator: false },
+  opening: { kind: 'door', width: OPENING_TYPES.door.width, height: OPENING_TYPES.door.height, sill: OPENING_TYPES.door.sill },
+  column: { round: false, width: 400, depth: 400 },
+  note: { mode: 'pen', color: 'red' },
+  view: loadView(),
+  ghost: null,
+  calibration: null,
   draft: null,
   cursorSnap: null,
   selection: [],
@@ -145,7 +230,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
       project: next,
       past: [...s.past, { label, redo, undo }],
       future: [],
-      selection: s.selection.filter((id) => id in next.walls),
+      selection: s.selection.filter((id) => exists(next, id)),
       preview: null,
       changedAt: now,
       unsavedSince: s.unsavedSince ?? now,
@@ -162,7 +247,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
       project,
       past: s.past.slice(0, -1),
       future: [...s.future, entry],
-      selection: s.selection.filter((id) => id in project.walls),
+      selection: s.selection.filter((id) => exists(project, id)),
       changedAt: now,
       unsavedSince: s.unsavedSince ?? now,
     })
@@ -178,7 +263,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
       project,
       past: [...s.past, entry],
       future: s.future.slice(0, -1),
-      selection: s.selection.filter((id) => id in project.walls),
+      selection: s.selection.filter((id) => exists(project, id)),
       changedAt: now,
       unsavedSince: s.unsavedSince ?? now,
     })
@@ -192,6 +277,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
       preview: null,
       box: null,
       hover: null,
+      ghost: null,
+      calibration: null,
       selection: tool === 'select' ? get().selection : [],
     })
   },
@@ -203,6 +290,26 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   setWall(settings) {
     set((s) => ({ wall: { ...s.wall, ...settings } }))
+  },
+  setOpening(settings) {
+    set((s) => ({ opening: { ...s.opening, ...settings } }))
+  },
+  setColumn(settings) {
+    set((s) => ({ column: { ...s.column, ...settings } }))
+  },
+  setNote(settings) {
+    set((s) => ({ note: { ...s.note, ...settings } }))
+  },
+  setView(settings) {
+    const view = { ...get().view, ...settings }
+    saveView(view)
+    set({ view })
+  },
+  setGhost(ghost) {
+    set({ ghost })
+  },
+  setCalibration(calibration) {
+    set({ calibration })
   },
   setDraft(draft) {
     set({ draft })
@@ -237,6 +344,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
       preview: null,
       box: null,
       hover: null,
+      ghost: null,
+      calibration: null,
       file,
       unsavedSince,
       changedAt: changedAt ?? Date.now(),
@@ -256,3 +365,8 @@ export const isEmpty = (p: Project) => Object.keys(p.walls).length === 0
 
 /** Is snapping in effect right now (the switch is on and Alt isn't held)? */
 export const snapActive = (s: Pick<EditorState, 'snap' | 'snapSuspended'>) => s.snap && !s.snapSuspended
+
+/** Does the project still have this wall, opening, room, column, dimension or note? */
+function exists(p: Project, id: Id): boolean {
+  return id in p.walls || id in p.openings || id in p.rooms || id in p.columns || id in p.dimensions || id in p.notes
+}

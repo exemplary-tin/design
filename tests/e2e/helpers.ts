@@ -145,3 +145,56 @@ export async function drawRoomOn(page: Page, isMobile: boolean) {
   for (const [x, y] of [[0, 0], [4000, 0], [4000, 3000], [0, 3000], [0, 0]] as const) await fingerTap(page, x, y)
   await expect(page.getByTestId('walls')).toHaveAttribute('data-wall-count', '4')
 }
+
+/** The project in the store (needs ?debug). */
+export async function project(page: Page): Promise<Record<string, unknown> & { underlay: null | { mmPerPx: number; rotation: number } }> {
+  return page.evaluate(() => (window as unknown as { editor: { getState(): { project: unknown } } }).editor.getState().project) as never
+}
+
+/** Click a tool in the tool strip and let the layout settle. */
+export async function pickTool(page: Page, name: 'Select' | 'Wall' | 'Room' | 'Door' | 'Column' | 'Measure' | 'Note') {
+  await page.getByRole('navigation', { name: 'Tools' }).getByRole('button', { name, exact: true }).click()
+  await settle(page)
+}
+
+/** A small PNG floor-plan picture, made in the page (width × height px). */
+export async function makePng(page: Page, w = 800, h = 600): Promise<Buffer> {
+  const b64 = await page.evaluate(
+    ({ w, h }) => {
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      const g = c.getContext('2d')!
+      g.fillStyle = '#fff'
+      g.fillRect(0, 0, w, h)
+      g.lineWidth = 8
+      g.strokeRect(50, 50, w - 100, h - 100)
+      return c.toDataURL('image/png').split(',')[1]!
+    },
+    { w, h },
+  )
+  return Buffer.from(b64, 'base64')
+}
+
+/** A minimal PDF with `pages` pages, each a rectangle (enough for PDF.js to render). */
+export function makePdf(pages: number): Buffer {
+  const objs: string[] = []
+  const kids = Array.from({ length: pages }, (_, i) => `${3 + i * 2} 0 R`).join(' ')
+  objs.push('<< /Type /Catalog /Pages 2 0 R >>')
+  objs.push(`<< /Type /Pages /Kids [${kids}] /Count ${pages} >>`)
+  for (let i = 0; i < pages; i++) {
+    const content = `${2 + i * 2} w 50 50 300 200 re S`
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Contents ${4 + i * 2} 0 R >>`)
+    objs.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`)
+  }
+  let out = '%PDF-1.4\n'
+  const offsets: number[] = []
+  objs.forEach((o, i) => {
+    offsets.push(out.length)
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`
+  })
+  const xref = out.length
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(out, 'latin1')
+}

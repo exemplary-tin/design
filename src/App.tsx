@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Vec2 } from './geometry/vec'
 import { snapActive, useEditor } from './store/editor'
 import { ControlsHelp, helpWasClosed, rememberHelpClosed } from './ui/ControlsHelp'
@@ -9,7 +9,9 @@ import { PlanCanvas } from './ui/PlanCanvas'
 import { PropertiesPanel } from './ui/PropertiesPanel'
 import { ToolStrip } from './ui/ToolStrip'
 import { useShortcuts } from './ui/useShortcuts'
-import { WallOptions } from './ui/WallOptions'
+import { CalibrateDialog, ImagePanel } from './ui/ImagePanel'
+import { OptionsBar } from './ui/OptionsBar'
+import { ViewMenu } from './ui/ViewMenu'
 
 const coord = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
@@ -17,6 +19,8 @@ const coord = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function App() {
   const [cursor, setCursor] = useState<Vec2 | null>(null)
   const [help, setHelp] = useState(() => !helpWasClosed())
+  const [panel, setPanel] = useState<'image' | 'view' | null>(null)
+  const hasImage = useEditor((s) => s.project.underlay !== null)
   const tool = useEditor((s) => s.tool)
   const canUndo = useEditor((s) => s.past.length > 0)
   const canRedo = useEditor((s) => s.future.length > 0)
@@ -42,10 +46,10 @@ export function App() {
         <FileBar />
         <div className="bar-group">
           <button type="button" className="bar-btn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
-            ??Undo
+            ↶ Undo
           </button>
           <button type="button" className="bar-btn" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
-            ??Redo
+            ↷ Redo
           </button>
           <button
             type="button"
@@ -55,6 +59,14 @@ export function App() {
             title="Snap to grid, angles and walls (G). Hold Alt to draw freely for a moment."
           >
             Snap {snap ? 'on' : 'off'}
+          </button>
+        </div>
+        <div className="bar-group">
+          <button type="button" className="bar-btn" aria-expanded={panel === 'image'} onClick={() => setPanel(panel === 'image' ? null : 'image')} title="Trace over a floor-plan picture">
+            {hasImage ? 'Plan image' : 'Trace image'}
+          </button>
+          <button type="button" className="bar-btn" aria-expanded={panel === 'view'} onClick={() => setPanel(panel === 'view' ? null : 'view')}>
+            Show
           </button>
         </div>
         <span className="bar-spacer" />
@@ -74,11 +86,14 @@ export function App() {
       <div className="workspace">
         <ToolStrip />
         <main className="stage">
-          {tool === 'wall' && <WallOptions />}
+          <OptionsBar />
           <div className="plan-wrap">
             <PlanCanvas onCursor={setCursor} />
             {tool === 'select' && <PropertiesPanel />}
             <NoticeToast />
+            {panel === 'image' && <ImagePanel onClose={() => setPanel(null)} />}
+            {panel === 'view' && <ViewMenu onClose={() => setPanel(null)} />}
+            <CalibrateDialog />
             {help && (
               <ControlsHelp
                 onClose={() => {
@@ -105,15 +120,15 @@ export function App() {
           {tool === 'wall' && (
             <>
               {drawing
-                ? 'Tap the first corner to close the room 쨌 Backspace removes a corner 쨌 Esc or Done stops'
-                : 'Tap or click to start a wall ??tap each corner, or drag one wall'}
+                ? 'Tap the first corner to close the room · Backspace removes a corner · Esc or Done stops'
+                : 'Tap or click to start a wall — tap each corner, or drag one wall'}
             </>
           )}
         </span>
         <span className="status-right">
           {snap && !snapping ? <b className="free">Free drawing (Alt)</b> : null}
           <span className="build">
-            M1a 쨌 steps 4?? 쨌 build <code>{__BUILD_SHA__}</code>
+            M1b · build <code>{__BUILD_SHA__}</code>
           </span>
         </span>
       </footer>

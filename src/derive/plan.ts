@@ -16,3 +16,17 @@ export function wallGeometry(p: Project): Map<Id, WallGeometry> {
   }
   return g
 }
+
+const separatorCache = new WeakMap<Project, { id: Id; a: { x: number; y: number }; b: { x: number; y: number } }[]>()
+
+/** Room dividers as plain lines. */
+export function separatorLines(p: Project) {
+  let s = separatorCache.get(p)
+  if (!s) {
+    s = Object.values(p.walls)
+      .filter((w) => w.kind === 'separator' && p.nodes[w.a] && p.nodes[w.b])
+      .map((w) => ({ id: w.id, a: { x: p.nodes[w.a]!.x, y: p.nodes[w.a]!.y }, b: { x: p.nodes[w.b]!.x, y: p.nodes[w.b]!.y } }))
+    separatorCache.set(p, s)
+  }
+  return s
+}

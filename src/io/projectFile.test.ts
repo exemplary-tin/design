@@ -47,8 +47,20 @@ describe('project file', () => {
 
   it('asks for an update when a file comes from a newer app', () => {
     const file = JSON.parse(serializeProject(sample(), new Date(), 'x'))
-    file.schemaVersion = 2
+    file.schemaVersion = 3
     expect(() => parseProjectFile(JSON.stringify(file))).toThrow(/newer version/)
+  })
+
+  it('upgrades a version 1 file (M1a) to version 2', () => {
+    const v1 = JSON.parse(serializeProject(sample(), new Date(), 'x'))
+    v1.schemaVersion = 1
+    for (const k of ['openings', 'rooms', 'columns', 'dimensions', 'notes', 'underlay']) delete v1[k]
+    const back = parseProjectFile(JSON.stringify(v1))
+    expect(back.migratedFrom).toBe(1)
+    expect(back.project.schemaVersion).toBe(2)
+    expect(back.project.openings).toEqual({})
+    expect(back.project.underlay).toBeNull()
+    expect(Object.keys(back.project.walls)).toHaveLength(2)
   })
 
   it('makes safe file names and reads names back', () => {

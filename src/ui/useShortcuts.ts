@@ -7,11 +7,13 @@ import { requestOpen, save } from './fileActions'
 
 /**
  * App-wide keys (physical keys, any layout): Ctrl+S save (Shift: save as), Ctrl+O open,
- * Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo, Ctrl+A select all, V select, L wall, G snap.
+ * Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo, Ctrl+A select all, G snap, and tools:
+ * V select, L wall, R room, O door/window, C column, M measure, N note.
  */
 export function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return // the active tool used the key (e.g. "m" for metres while typing a length)
       const s = useEditor.getState()
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.code === 'KeyS') {
@@ -37,8 +39,16 @@ export function useShortcuts() {
         switchTool('select')
         selectAll()
       } else if (!mod && !e.altKey && !e.shiftKey) {
-        if (e.code === 'KeyV') switchTool('select')
-        else if (e.code === 'KeyL') switchTool('wall')
+        const tools: Record<string, Parameters<typeof switchTool>[0]> = {
+          KeyV: 'select',
+          KeyL: 'wall',
+          KeyR: 'room',
+          KeyO: 'opening',
+          KeyC: 'column',
+          KeyM: 'dimension',
+          KeyN: 'note',
+        }
+        if (tools[e.code]) switchTool(tools[e.code]!)
         else if (e.code === 'KeyG') s.setSnap(!s.snap)
       }
     }

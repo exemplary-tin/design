@@ -1,5 +1,5 @@
 import { offsetPath } from '../geometry/offset'
-import { signedArea } from '../geometry/segment'
+import { lineIntersection, signedArea } from '../geometry/segment'
 import { add, cross, dist, norm, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { newId } from '../model/ids'
@@ -19,6 +19,14 @@ export interface WallPathOptions {
   reference: WallReference
   /** For an open path drawn by its inside face: where the wall body goes. Closed paths go outwards. */
   side: WallSide
+  /** Draw invisible room dividers instead of walls. */
+  separator?: boolean
+  /**
+   * Walls the chain starts / ends on. A wall drawn by its inside face ends on the other wall's face;
+   * its centre line is stretched to that wall's centre line so the two really join (a T-junction).
+   */
+  joinStart?: Id | null
+  joinEnd?: Id | null
 }
 
 /** The centre line of walls drawn along `points` with the given reference. */
@@ -33,7 +41,22 @@ export function centreLine(points: readonly Vec2[], closed: boolean, opts: Pick<
 /** Adds a chain of walls through `points` (closed: back to the first point too). */
 export function addWallPath(p: Project, points: readonly Vec2[], closed: boolean, opts: WallPathOptions): Id[] {
   if (points.length < 2) return []
-  const line = centreLine(points, closed, opts)
+  const line = opts.separator ? points.slice() : centreLine(points, closed, opts)
+  if (!closed && line.length >= 2) {
+    const stretch = (endIdx: number, nextIdx: number, wallId: Id | null | undefined) => {
+      const w = wallId ? p.walls[wallId] : undefined
+      const wa = w && p.nodes[w.a]
+      const wb = w && p.nodes[w.b]
+      if (!w || !wa || !wb) return
+      const end = line[endIdx]!
+      const dir = sub(end, line[nextIdx]!)
+      const hit = lineIntersection(end, dir, wa, sub(wb, wa))
+      // Only a short stretch across the other wall's half thickness (and room for rounding).
+      if (hit && dist(hit, end) <= w.thickness / 2 + opts.thickness / 2 + 2) line[endIdx] = hit
+    }
+    stretch(0, 1, opts.joinStart)
+    stretch(line.length - 1, line.length - 2, opts.joinEnd)
+  }
   const nodeIds = line.map((pt) => {
     const id = newId()
     p.nodes[id] = { id, levelId: opts.levelId, x: Math.round(pt.x), y: Math.round(pt.y) }
@@ -48,8 +71,9 @@ export function addWallPath(p: Project, points: readonly Vec2[], closed: boolean
       levelId: opts.levelId,
       a: nodeIds[i]!,
       b: nodeIds[(i + 1) % nodeIds.length]!,
-      thickness: opts.thickness,
+      thickness: opts.separator ? 0 : opts.thickness,
       height: opts.height,
+      ...(opts.separator ? { kind: 'separator' as const } : {}),
     }
     wallIds.push(id)
   }

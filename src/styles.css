@@ -358,7 +358,6 @@ button:focus-visible {
 .tool-btn svg {
   width: 22px;
   height: 22px;
-  fill: currentColor;
 }
 
 .tool-btn[aria-pressed='true'] {
@@ -770,4 +769,418 @@ button:disabled,
     max-width: calc(100% - 24px);
     bottom: 72px;
   }
+}
+
+/* ── M1b ─────────────────────────────────────────────────────────────── */
+.bar-divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--rule);
+}
+
+.bar-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.text-input {
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 16px system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+.props .num-field .text-input {
+  flex: 1;
+}
+
+.chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+.panel-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.panel-buttons > button {
+  flex: 1;
+}
+
+.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+/* Room labels and dimensions */
+.room-label text,
+.dim text {
+  paint-order: stroke;
+  stroke: var(--sheet);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.room-name {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.room-name.is-unnamed {
+  fill: var(--muted);
+  font-weight: 600;
+  font-style: italic;
+}
+
+.room-area {
+  fill: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-size {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-selected {
+  fill: rgb(210 69 43 / 0.08);
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.dim {
+  pointer-events: none;
+}
+
+.dim-line,
+.dim-ext {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.dim text {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dim-user .dim-line,
+.dim-user .dim-ext {
+  stroke: var(--ink);
+}
+
+.dim-user text {
+  fill: var(--ink);
+  font-size: 12px;
+}
+
+.dim-user.is-selected .dim-line,
+.dim-user.is-selected .dim-ext,
+.dim-user.is-hover .dim-line {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.dim-user.is-selected text {
+  fill: var(--accent);
+}
+
+.dim-user.is-ghost .dim-line,
+.dim-user.is-ghost .dim-ext {
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+
+.dim-ghost {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.dim-ghost text {
+  fill: var(--accent);
+  stroke: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Doors, windows, dividers, columns */
+.opening-lines {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.opening-lines.is-dashed {
+  stroke-dasharray: 5 3;
+}
+
+.separator {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1px;
+  stroke-dasharray: 8 4 2 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.sep-selected {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.item-selected {
+  fill: rgb(210 69 43 / 0.2);
+  stroke: var(--accent);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.ghost-fill {
+  fill: rgb(210 69 43 / 0.25);
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.ghost-lines {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.ghost-outline {
+  fill: rgb(210 69 43 / 0.06);
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* Notes (D-018) */
+.note-red {
+  --note: #d2452b;
+}
+
+.note-blue {
+  --note: #1f6fd1;
+}
+
+.note-ink {
+  --note: #1b1b1b;
+}
+
+.note-stroke,
+.note-arrow {
+  fill: none;
+  stroke: var(--note);
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.note-stroke.is-selected {
+  stroke-width: 4px;
+  opacity: 0.7;
+}
+
+.note-text {
+  fill: var(--note);
+  font-size: 15px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--sheet);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.note-text.is-selected {
+  text-decoration: underline;
+}
+
+.swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--note);
+}
+
+.note-input {
+  position: absolute;
+  z-index: 5;
+  width: 220px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  background: var(--sheet);
+  font: 600 16px system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+/* Plan image */
+.underlay {
+  pointer-events: none;
+}
+
+.calibrate-ghost {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+/* Popovers and dialogs */
+.popover {
+  position: absolute;
+  top: 12px;
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(320px, calc(100% - 24px));
+  padding: 14px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+}
+
+.popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.popover h2,
+.dialog h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.popover-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 14px;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+}
+
+.check-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.dialog-back {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.25);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 18px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
+}
+
+.dialog p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.page-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 40vh;
+  overflow: auto;
 }

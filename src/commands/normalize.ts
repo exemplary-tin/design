@@ -2,6 +2,8 @@ import { closestOnSegment, segmentIntersection } from '../geometry/segment'
 import { dist } from '../geometry/vec'
 import { newId } from '../model/ids'
 import type { Id, Project, Wall } from '../model/types'
+import { openingPositions, reattachOpenings } from './openings'
+import { syncRooms } from './rooms'
 
 /**
  * Keeps the wall graph valid. Runs at the end of every committed edit (never during a drag), on the
@@ -10,7 +12,9 @@ import type { Id, Project, Wall } from '../model/types'
  *  2. nodes closer than MERGE_TOL merge into one;
  *  3. walls that cross get a shared node where they cross, and are split there;
  *  4. a wall with another wall's end lying on it (a T-junction) is split at that end;
- *  5. zero-length walls, duplicate walls and nodes without walls are removed.
+ *  5. zero-length walls, duplicate walls and nodes without walls are removed;
+ *  6. doors and windows go back onto the wall piece under them (or are removed with their wall);
+ *  7. rooms are matched to the walls' enclosed faces (names survive, see `syncRooms`).
  * Collinear walls are never merged automatically: that would surprise and would lose ids.
  */
 export const MERGE_TOL = 2
@@ -18,6 +22,7 @@ export const MERGE_TOL = 2
 const MAX_PASSES = 10_000
 
 export function normalize(p: Project): void {
+  const openingsBefore = openingPositions(p)
   for (const n of Object.values(p.nodes)) {
     n.x = Math.round(n.x)
     n.y = Math.round(n.y)
@@ -28,6 +33,8 @@ export function normalize(p: Project): void {
   splitTJunctions(p)
   dropDegenerateWalls(p)
   dropOrphanNodes(p)
+  reattachOpenings(p, openingsBefore)
+  syncRooms(p)
 }
 
 function mergeCloseNodes(p: Project): void {
