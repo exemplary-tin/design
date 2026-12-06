@@ -500,6 +500,10 @@ button:focus-visible {
   cursor: move;
 }
 
+.plan-svg.tool-select.over-item {
+  cursor: move;
+}
+
 .plan-svg.tool-select.over-handle {
   cursor: grab;
 }

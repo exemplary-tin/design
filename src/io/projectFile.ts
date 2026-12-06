@@ -49,7 +49,7 @@ const OpeningSchema = v.object({
   side: v.picklist([1, -1]),
   hinge: v.picklist(['a', 'b']),
 })
-const RoomSchema = v.object({ id, levelId: id, name: v.string(), anchor: point, area: v.pipe(mm, v.minValue(0)) })
+const RoomSchema = v.object({ id, levelId: id, name: v.string(), anchor: point, area: v.pipe(mm, v.minValue(0)), labelOffset: v.optional(point) })
 const ColumnSchema = v.object({
   id,
   levelId: id,

@@ -137,6 +137,11 @@ export function simplify(poly: readonly Vec2[]): Vec2[] {
 }
 
 /** Is the point inside the room (inside its outline, not in a hole)? */
+/** Is a point on the room's floor: inside its wall faces, not in a hole? (Where a label may go, D-037.) */
+export function onFloor(pt: Vec2, r: Pick<RoomShape, 'net' | 'holes'>): boolean {
+  return pointInPolygon(pt, r.net) && !r.holes.some((h) => pointInPolygon(pt, h.net))
+}
+
 export function inRoom(pt: Vec2, r: Pick<RoomShape, 'centre' | 'holes'>): boolean {
   return pointInPolygon(pt, r.centre) && !r.holes.some((h) => pointInPolygon(pt, h.centre))
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { kindOf, updateColumn, updateNote } from '../commands/items'
 import { clampOffset, setOpeningKind, updateOpening } from '../commands/openings'
-import { setRoomName } from '../commands/rooms'
+import { setLabelOffset, setRoomName } from '../commands/rooms'
 import { setWallLength, setWallProps } from '../commands/walls'
 import { planDrawing, roomArea } from '../derive/drawing'
 import { wallGeometry } from '../derive/plan'
@@ -104,7 +104,12 @@ function RoomProps({ id, project }: { id: Id; project: Project }) {
           </>
         )}
       </dl>
-      <p className="props-note">A room's shape comes from its walls: move or delete walls to change it.</p>
+      {room.labelOffset && (
+        <button type="button" onClick={() => commit('Reset room label', (p) => setLabelOffset(p, id, null))}>
+          Reset label position
+        </button>
+      )}
+      <p className="props-note">A room's shape comes from its walls: move or delete walls to change it. Drag its label to move it.</p>
     </>
   )
 }

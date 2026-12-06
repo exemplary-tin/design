@@ -59,7 +59,7 @@ export function updateNote(p: Project, id: Id, props: Partial<Pick<Note, 'color'
   if (n) Object.assign(n, props)
 }
 
-/** Moves columns, dimensions and notes by the same amount (moving a selection). */
+/** Moves columns, dimensions, notes and room labels by the same amount (moving or nudging a selection). */
 export function moveItems(p: Project, ids: readonly Id[], delta: Vec2): void {
   const dx = Math.round(delta.x)
   const dy = Math.round(delta.y)
@@ -76,6 +76,12 @@ export function moveItems(p: Project, ids: readonly Id[], delta: Vec2): void {
     }
     const n = p.notes[id]
     if (n) n.points = n.points.map((q) => ({ x: q.x + dx, y: q.y + dy }))
+    const r = p.rooms[id]
+    if (r) {
+      const o = { x: (r.labelOffset?.x ?? 0) + dx, y: (r.labelOffset?.y ?? 0) + dy }
+      if (o.x === 0 && o.y === 0) delete r.labelOffset
+      else r.labelOffset = o
+    }
   }
 }
 

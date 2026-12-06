@@ -3,13 +3,15 @@ import { deleteItems, moveItems } from '../commands/items'
 import { isEditable } from '../commands/layers'
 import { moveNode, moveNodes, moveWallParallel, nodesOfWalls } from '../commands/move'
 import { clampOffset } from '../commands/openings'
+import { setLabelOffset } from '../commands/rooms'
 import { planDrawing } from '../derive/drawing'
 import { separatorLines, wallGeometry } from '../derive/plan'
+import { onFloor } from '../geometry/rooms'
 import { pointInRect, rectFromPoints, segmentTouchesRect } from '../geometry/segment'
 import type { Rect } from '../geometry/segment'
 import { snapPoint } from '../geometry/snap'
 import type { SnapResult } from '../geometry/snap'
-import { dist, dot, perpLeft, sub } from '../geometry/vec'
+import { add, dist, dot, perpLeft, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import type { Id, Project } from '../model/types'
 import { snapActive, useEditor } from '../store/editor'
@@ -20,6 +22,7 @@ import type { Tool, ToolPointer } from './types'
  * The Select tool (M1a step 5, D-025; extended in M1b). A press, in order of priority:
  *  - on a corner handle of a selected wall: drag that corner (it snaps and joins like drawing);
  *  - on a door or window: select it and slide it along its wall;
+ *  - on a room label: select the room and drag the label (D-037; a finger drags it too);
  *  - on a column, dimension, note or wall: select it (Shift: add or remove) and drag — one wall slides
  *    sideways keeping its angles (D-023), anything else moves; a selection of several moves together;
  *  - on empty paper (or inside a room) with a mouse or Pencil: a selection box — rightwards it selects
@@ -37,6 +40,7 @@ type Press =
   | { kind: 'box'; from: Vec2; at: Vec2; moved: boolean; shift: boolean; zoom: number }
   | { kind: 'items'; from: Vec2; at: Vec2; moved: boolean; ids: Id[]; base: Project; wasSelected: boolean; hit: Id; shift: boolean }
   | { kind: 'opening'; from: Vec2; at: Vec2; moved: boolean; id: Id; base: Project }
+  | { kind: 'label'; from: Vec2; at: Vec2; moved: boolean; id: Id; base: Project; last: Vec2 }
   | { kind: 'node'; from: Vec2; at: Vec2; moved: boolean; node: Id; anchor: Vec2 | null; base: Project }
 
 let press: Press | null = null
@@ -146,6 +150,28 @@ function openingMove(p: Press & { kind: 'opening' }, e: ToolPointer): ((d: Proje
   }
 }
 
+/**
+ * Where a dragged room label goes, as an offset from its automatic spot. With Snap on it snaps back to
+ * the automatic spot or to the middle of the room, else to 10 mm steps. Never off the floor: there it
+ * stays where it last was.
+ */
+function labelOffsetAt(p: Press & { kind: 'label' }, e: ToolPointer): Vec2 {
+  const rd = planDrawing(p.base).rooms.find((r) => r.room.id === p.id)
+  if (!rd) return p.last
+  const auto = rd.shape.label
+  let at = add(rd.label, sub(e.plan, p.from))
+  if (snapOn()) {
+    const xs = rd.shape.net.map((q) => q.x)
+    const ys = rd.shape.net.map((q) => q.y)
+    const middle = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
+    const target = [auto, middle].find((t) => dist(t, at) <= SNAP_PX / e.zoom && onFloor(t, rd.shape))
+    at = target ?? { x: auto.x + roundStep(at.x - auto.x), y: auto.y + roundStep(at.y - auto.y) }
+  }
+  if (!onFloor(at, rd.shape)) return p.last
+  p.last = { x: Math.round(at.x - auto.x), y: Math.round(at.y - auto.y) }
+  return p.last
+}
+
 /** What a box selects: rightwards, things inside it; leftwards, things it touches. Not on hidden or locked layers. */
 function inBox(p: Project, r: Rect, touching: boolean): Id[] {
   const seg = (a: Vec2, b: Vec2) => (touching ? segmentTouchesRect(a, b, r) : pointInRect(a, r) && pointInRect(b, r))
@@ -179,6 +205,12 @@ export const selectTool: Tool = {
       return true
     }
     const hit = itemAt(s.project, e.plan, e.zoom, { rooms: false })
+    if (hit?.kind === 'label') {
+      s.select([hit.id])
+      const offset = s.project.rooms[hit.id]?.labelOffset ?? { x: 0, y: 0 }
+      press = { kind: 'label', from: e.plan, at: e.screen, moved: false, id: hit.id, base: s.project, last: offset }
+      return true
+    }
     if (hit?.kind === 'opening') {
       if (!e.shift) s.select([hit.id])
       press = { kind: 'opening', from: e.plan, at: e.screen, moved: false, id: hit.id, base: s.project }
@@ -211,6 +243,10 @@ export const selectTool: Tool = {
     } else if (press.kind === 'opening') {
       const recipe = openingMove(press, e)
       s.setPreview(recipe ? produce(press.base, recipe) : null)
+    } else if (press.kind === 'label') {
+      const offset = labelOffsetAt(press, e)
+      const id = press.id
+      s.setPreview(produce(press.base, (d) => setLabelOffset(d, id, offset)))
     } else {
       const target = cornerTarget(e, press.base, press.node, press.anchor)
       const node = press.node
@@ -242,6 +278,10 @@ export const selectTool: Tool = {
       const recipe = p.moved ? openingMove(p, e) : null
       if (recipe) s.commit('Move door or window', recipe)
       else s.setPreview(null)
+    } else if (p.kind === 'label') {
+      if (!p.moved) return s.setPreview(null)
+      const offset = labelOffsetAt(p, e)
+      s.commit('Move room label', (d) => setLabelOffset(d, p.id, offset))
     } else {
       if (!p.moved) return
       const target = cornerTarget(e, p.base, p.node, p.anchor)

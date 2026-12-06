@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { clickPlan, drawRoom, drawRoomOn, fingerTap, makePdf, makePng, mouseDrag, openFresh, pickTool, project, toPage, useFallbackFiles, wallCount, wallLines } from './helpers'
+import { clickPlan, drawRoom, drawRoomOn, fingerDrag, fingerTap, makePdf, makePng, mouseDrag, openFresh, pickTool, project, toPage, useFallbackFiles, wallCount, wallLines } from './helpers'
 
 /** M1b: rooms, the room tool, doors and windows, dividers, columns, dimensions, notes, tracing. */
 
@@ -22,6 +22,23 @@ test('a closed room gets a label with its net area and inside size, and can be n
   await expect(page.getByTestId('room-net-area')).toContainText('10.64 m²')
   await page.getByRole('button', { name: 'Study', exact: true }).click()
   await expect(label).toContainText('Study')
+})
+
+test('a room label is dragged to a new spot (a finger too), and reset', async ({ page, isMobile }) => {
+  await drawRoomOn(page, isMobile)
+  await pickTool(page, 'Select')
+  const cam = await page.getByTestId('plan').getAttribute('data-cx')
+  // The label sits in the middle of the room (2000, 1500); drag it down and to the left.
+  if (isMobile) await fingerDrag(page, [2000, 1500], [1000, 800])
+  else await mouseDrag(page, [2000, 1500], [1000, 800])
+  const rooms = (await project(page)).rooms as Record<string, { labelOffset?: { x: number; y: number } }>
+  const offset = Object.values(rooms)[0]!.labelOffset!
+  expect(Math.abs(offset.x + 1000)).toBeLessThanOrEqual(20)
+  expect(Math.abs(offset.y + 700)).toBeLessThanOrEqual(20)
+  expect(await page.getByTestId('plan').getAttribute('data-cx')).toBe(cam) // the label moved, not the view
+  await page.getByRole('button', { name: 'Reset label position' }).click()
+  const after = (await project(page)).rooms as Record<string, { labelOffset?: unknown }>
+  expect(Object.values(after)[0]!.labelOffset).toBeUndefined()
 })
 
 test('the room tool makes a room from a typed inside size', async ({ page, isMobile }) => {

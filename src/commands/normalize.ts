@@ -14,14 +14,15 @@ import { syncRooms } from './rooms'
  *  4. a wall with another wall's end lying on it (a T-junction) is split at that end;
  *  5. zero-length walls, duplicate walls and nodes without walls are removed;
  *  6. doors and windows go back onto the wall piece under them (or are removed with their wall);
- *  7. rooms are matched to the walls' enclosed faces (names survive, see `syncRooms`).
+ *  7. rooms are matched to the walls' enclosed faces (names survive, see `syncRooms`; pass the project
+ *     as it was before the edit so a moved room keeps its name).
  * Collinear walls are never merged automatically: that would surprise and would lose ids.
  */
 export const MERGE_TOL = 2
 
 const MAX_PASSES = 10_000
 
-export function normalize(p: Project): void {
+export function normalize(p: Project, before?: Project): void {
   const openingsBefore = openingPositions(p)
   for (const n of Object.values(p.nodes)) {
     n.x = Math.round(n.x)
@@ -34,7 +35,7 @@ export function normalize(p: Project): void {
   dropDegenerateWalls(p)
   dropOrphanNodes(p)
   reattachOpenings(p, openingsBefore)
-  syncRooms(p)
+  syncRooms(p, before)
 }
 
 function mergeCloseNodes(p: Project): void {

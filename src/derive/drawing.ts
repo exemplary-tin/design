@@ -3,7 +3,7 @@ import { clipToSlab } from '../geometry/clip'
 import { components, findFaces } from '../geometry/graph/faces'
 import { rectangleSize, roomShapes, simplify } from '../geometry/rooms'
 import type { RoomShape } from '../geometry/rooms'
-import { inRoom } from '../geometry/rooms'
+import { inRoom, onFloor } from '../geometry/rooms'
 import { pointInPolygon, signedArea } from '../geometry/segment'
 import { add, dist, norm, perpLeft, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
@@ -40,6 +40,8 @@ export interface RoomDrawing {
   size: { width: number; depth: number } | null
   /** Inside faces to dimension (both directions for a rectangle; every edge otherwise). */
   dims: [Vec2, Vec2][]
+  /** Where the label goes: the automatic spot, or where it was moved to if that is on the floor (D-037). */
+  label: Vec2
 }
 
 export interface DimLine {
@@ -108,13 +110,20 @@ function build(p: Project): PlanDrawing {
     const room = Object.values(p.rooms).find((r) => inRoom(r.anchor, shape))
     if (!room) continue
     const size = rectangleSize(shape.net)
-    rooms.push({ room, shape, size, dims: insideDims(shape, size) })
+    rooms.push({ room, shape, size, dims: insideDims(shape, size), label: labelSpot(room, shape) })
   }
 
   const columns = Object.values(p.columns).map((c) => ({ id: c.id, outline: columnOutline(c) }))
   for (const c of columns) pieces.push(polygonPath(c.outline))
 
   return { poche: pieces.join(''), openings, rooms, columns, outside: outsideDims(p) }
+}
+
+/** The automatic label spot moved by the room's label offset, if it is still on the floor (D-037). */
+export function labelSpot(room: Room, shape: RoomShape): Vec2 {
+  if (!room.labelOffset) return shape.label
+  const at = add(shape.label, room.labelOffset)
+  return onFloor(at, shape) ? at : shape.label
 }
 
 /** Edges to dimension inside a room: for a rectangle one width and one depth, otherwise every side. */

@@ -75,6 +75,8 @@ export interface Room {
   anchor: Point
   /** Net floor area last time it was found, mm² (decides which name survives a merge). */
   area: number
+  /** Where the label was moved to, mm from the automatic spot (D-037). None: the automatic spot. */
+  labelOffset?: Point
 }
 
 /** A structural column: a rectangle or a circle (width = diameter). */

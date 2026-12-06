@@ -192,9 +192,10 @@ export const useEditor = create<EditorState>()((set, get) => ({
   fitRequest: 0,
 
   commit(label, recipe) {
-    const [next, redo, undo] = produceWithPatches(get().project, (draft) => {
+    const base = get().project
+    const [next, redo, undo] = produceWithPatches(base, (draft) => {
       recipe(draft)
-      normalize(draft)
+      normalize(draft, base)
     })
     if (redo.length === 0) {
       set({ preview: null })

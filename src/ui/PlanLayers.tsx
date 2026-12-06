@@ -188,7 +188,7 @@ export function PlanLayers({ cam, vp }: Props) {
       </g>
 
       {(shown.walls ? drawing.rooms : []).map((r) => {
-        const at = toScreen(r.shape.label)
+        const at = toScreen(r.label)
         const area = mm2ToM2(roomArea(r, view.centreArea, drawing.columns))
         return (
           <g key={r.room.id} className="room-label" data-testid="room-label" data-room-id={r.room.id}>

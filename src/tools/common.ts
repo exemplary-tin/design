@@ -52,13 +52,23 @@ export function wallOfRef(p: Project, ref: string | undefined): Id | null {
   return p.walls[id] ? id : null
 }
 
+/** `label`: a room's label (the id is the room's), which can be dragged (D-037). */
 export type Hit =
-  | { kind: 'opening' | 'column' | 'dimension' | 'note' | 'wall' | 'room'; id: Id }
+  | { kind: 'opening' | 'column' | 'dimension' | 'note' | 'label' | 'wall' | 'room'; id: Id }
 
 /**
- * The thing under the pointer, in order: doors and windows, columns, dimensions, notes, walls and room
- * dividers, then rooms (only when `rooms` is true: a room is picked by a tap, not by a drag). Things on
- * hidden or locked layers are passed over (D-032).
+ * Where a room label can be grabbed, in plan mm: its name, area and size lines (drawn at a fixed screen
+ * size, so the box is worked out in screen pixels around the label spot).
+ */
+export function labelHit(at: Vec2, label: Vec2, name: string, zoom: number): boolean {
+  const halfWidth = Math.max(name.length * 9, 130) / 2 / zoom
+  return Math.abs(at.x - label.x) <= halfWidth && at.y <= label.y + 24 / zoom && at.y >= label.y - 30 / zoom
+}
+
+/**
+ * The thing under the pointer, in order: doors and windows, columns, dimensions, notes, room labels,
+ * walls and room dividers, then rooms (only when `rooms` is true: a room is picked by a tap, not by a
+ * drag). Things on hidden or locked layers are passed over (D-032).
  */
 export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolean }): Hit | null {
   const px = (n: number) => n / zoom
@@ -99,6 +109,7 @@ export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolea
     }
   }
   if (!walls) return null
+  for (const r of drawing.rooms) if (labelHit(at, r.label, r.room.name || 'Room', zoom)) return { kind: 'label', id: r.room.id }
   let best: { id: Id; d: number } | null = null
   for (const g of geometry.values()) {
     const c = closestOnSegment(at, g.a, g.b)
