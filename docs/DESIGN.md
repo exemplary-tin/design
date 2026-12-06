@@ -123,3 +123,15 @@ D-034 · 2026-12-06 · Furniture detail: "real parts" — each piece is built fr
 D-035 · 2026-12-06 · Sketch to furniture (refines D-019): after a sketch, one card shows the catalogue pieces that match it (by outline kind — rectangle, L, round, other — then by size) and "Custom piece". A chosen catalogue piece takes the sketch's size and is turned along its long side. A catalogue panel with categories and a name search is the other way in. — The owner's choice.
 
 D-036 · 2026-12-06 · The furniture designer is its own milestone after M3, talked through in depth in a later session. M2 builds every catalogue piece from a shared kit of parts stored as data (a list of parts with sizes and places), not one-off code per piece, so the designer can edit pieces later and any catalogue piece can be a starting point. Forma stays an open question until then. — The owner's choice; designing a piece needs the front and side views M3 builds.
+
+D-037 · 2026-12-06 · Room labels can be moved: drag a label in Select (mouse, Pencil or finger — a finger on a label drags it rather than moving the view). The label keeps its place relative to the room, so it travels when the room is moved or resized; an edit that would leave it outside the room puts it back in the automatic spot, and the Room panel can reset it. — The owner's choice; the automatic spot isn't always where the owner wants the label.
+
+D-038 · 2026-12-06 · Sketch clean-up for furniture keeps any angle in steps of 15° (so 120° sides stay 120°, right angles stay 90°) and recognises circular arcs; afterwards corners can be dragged and side lengths and arc radii typed. Extends D-019 and D-020. — The owner's own desk has 120° sides and a curved cut-out.
+
+D-039 · 2026-12-06 · A custom piece (D-019) is one of three kinds: Top on legs (desks and tables: a top at a height, legs at the corners that can be moved or removed), Block (solid from the floor, or lifted, to a height: built-ins) or Slab (thin and lifted: a wall shelf). Refines D-019's "outline made solid to a height". — The owner's choice; a solid block from the floor looks wrong for a desk in elevations and 3D.
+
+D-040 · 2026-12-06 · Placing furniture: a piece dragged within about 150 mm of a wall turns its back to the wall and sits flush (not with Snap off or Alt held). Pieces may overlap (a chair under a desk, a rug under everything). Small things dropped on a piece (a monitor on a desk) sit on its top and move with it. — The owner's choice.
+
+D-041 · 2026-12-06 · Materials in M2 are a short list (light wood, dark wood, white, black, metal, a few fabric colours) that tints the presentation view (D-013); M4 turns them into real textures. — The owner's choice.
+
+D-042 · 2026-12-06 · Pace: room labels first (a small M1b addition), tried together with the layers; then M2 in two rounds — (1) the catalogue panel, the starter pieces, placing, snapping, moving, turning, resizing and materials; (2) sketching (15° angles, arcs, the matches card, custom pieces). Each is tried by the owner before the next starts. — The owner's choice; round 1 gives real pieces to arrange quickly and round 2 builds on them.
