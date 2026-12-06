@@ -38,8 +38,8 @@ Facts, not decisions.
 ## Open questions
 
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
-  drawers, shelves, doors, cushions…), not only extrude a sketched outline (D-019). Scope and timing are still to
-  be talked through. Recommendation: its own milestone after M3, reusing M2's shape kit and M3's front/side drawings.
+  drawers, shelves, doors, cushions…), not only extrude a sketched outline (D-019). Timing settled by D-036 (its own
+  milestone after M3, on M2's kit of parts); its scope, and product-like detail (D-034), get their own session.
 - **Forma** (github.com/wrong-nebula/forma, reviewed 2026-12-06): a Rust/WebAssembly solid-modelling engine built
   for AI agents (booleans, bevels, lofts, cross-sections, STEP/glTF export). Could help the furniture designer and
   sections through furniture. Review: no malicious code found in the npm package `forma-3d` (no dependencies, no
@@ -115,3 +115,11 @@ D-030 · 2026-12-06 · Pace for M1b: built and tried in one round. Supersedes D-
 D-031 · 2026-12-06 · No snapping to the lines in the plan image. — The owner's choice, after learning what the plan-image tools already do (Set scale with straighten, Move, Opacity, Show, Lock).
 
 D-032 · 2026-12-06 · Layers: fixed layers by kind of thing — Plan image; Walls, rooms and columns; Doors and windows; Furniture (from M2); Dimensions; Notes; Grid. Each has an eye (show or hide) and a lock (still visible, but it can't be selected or changed, and taps pass through it). One Layers panel replaces the Show menu and the Plan image panel. What is hidden and locked is saved in the project file and is not an undo step. Drawing still snaps to a locked layer but not to a hidden one. No separate one-tap switch for the plan image. — The owner's choice: work on the plan image or on the design without disturbing the other, and in M2 keep the walls safe while arranging furniture. Layers the owner makes up ("Existing", "Option A") wait for the house's design options.
+
+D-033 · 2026-12-06 · The first catalogue (D-015): straight desk, L-shaped corner desk, office chair, side chair, reading armchair, open bookcase, cabinet with doors (low or tall), drawer unit, wall shelf, side table, floor lamp, rug (rectangular or round), monitor, desk lamp, computers (a tower and a laptop) and a console for storage. Generic pieces with typical sizes, all editable, not real products. The owner's own desk (two sides at 120°, roughly triangular, with a curved cut-out to sit in) will be sketched as a custom piece. — The owner's choice: the suggested starter set plus what is planned for the study.
+
+D-034 · 2026-12-06 · Furniture detail: "real parts" — each piece is built from the parts a real one has (tops, legs, panels, drawer fronts with handles; seat, back, arms and five-star base; cushions with rounded edges; slight bevels on visible edges). Smart sizing: when a piece is resized its parts behave like the real thing (legs keep their thickness at the corners, a taller bookcase gets more shelves, a wider cabinet a second door). Product-like detail (curved shells, mesh, stitching) comes later, with the furniture designer. Extends D-006. — The owner's choice.
+
+D-035 · 2026-12-06 · Sketch to furniture (refines D-019): after a sketch, one card shows the catalogue pieces that match it (by outline kind — rectangle, L, round, other — then by size) and "Custom piece". A chosen catalogue piece takes the sketch's size and is turned along its long side. A catalogue panel with categories and a name search is the other way in. — The owner's choice.
+
+D-036 · 2026-12-06 · The furniture designer is its own milestone after M3, talked through in depth in a later session. M2 builds every catalogue piece from a shared kit of parts stored as data (a list of parts with sizes and places), not one-off code per piece, so the designer can edit pieces later and any catalogue piece can be a starting point. Forma stays an open question until then. — The owner's choice; designing a piece needs the front and side views M3 builds.
