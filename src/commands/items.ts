@@ -3,6 +3,7 @@ import { add, rotate } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { newId } from '../model/ids'
 import type { Column, Dimension, Id, Note, Project, Underlay } from '../model/types'
+import { deleteFurniture, moveFurniture } from './furniture'
 import { deleteOpenings } from './openings'
 import { deleteWalls } from './walls'
 
@@ -59,10 +60,11 @@ export function updateNote(p: Project, id: Id, props: Partial<Pick<Note, 'color'
   if (n) Object.assign(n, props)
 }
 
-/** Moves columns, dimensions, notes and room labels by the same amount (moving or nudging a selection). */
+/** Moves columns, furniture, dimensions, notes and room labels by the same amount (moving or nudging a selection). */
 export function moveItems(p: Project, ids: readonly Id[], delta: Vec2): void {
   const dx = Math.round(delta.x)
   const dy = Math.round(delta.y)
+  moveFurniture(p, ids.filter((id) => p.furniture[id]), { x: dx, y: dy })
   for (const id of ids) {
     const c = p.columns[id]
     if (c) {
@@ -93,10 +95,11 @@ export function updateUnderlay(p: Project, props: Partial<Omit<Underlay, 'src' |
   if (p.underlay) Object.assign(p.underlay, props)
 }
 
-/** Deletes whatever is selected: walls (and their doors and windows), openings, columns, dimensions, notes. */
+/** Deletes whatever is selected: walls (and their doors and windows), openings, columns, furniture, dimensions, notes. */
 export function deleteItems(p: Project, ids: readonly Id[]): void {
   deleteWalls(p, ids.filter((id) => p.walls[id]))
   deleteOpenings(p, ids.filter((id) => p.openings[id]))
+  deleteFurniture(p, ids.filter((id) => p.furniture[id]))
   for (const id of ids) {
     delete p.columns[id]
     delete p.dimensions[id]
@@ -105,12 +108,13 @@ export function deleteItems(p: Project, ids: readonly Id[]): void {
 }
 
 /** What kind of thing an id is. */
-export type ItemKind = 'wall' | 'opening' | 'room' | 'column' | 'dimension' | 'note'
+export type ItemKind = 'wall' | 'opening' | 'room' | 'column' | 'furniture' | 'dimension' | 'note'
 export function kindOf(p: Project, id: Id): ItemKind | null {
   if (p.walls[id]) return 'wall'
   if (p.openings[id]) return 'opening'
   if (p.rooms[id]) return 'room'
   if (p.columns[id]) return 'column'
+  if (p.furniture[id]) return 'furniture'
   if (p.dimensions[id]) return 'dimension'
   if (p.notes[id]) return 'note'
   return null

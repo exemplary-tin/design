@@ -9,7 +9,7 @@ import type { SnapResult } from '../geometry/snap'
 import type { Vec2 } from '../geometry/vec'
 import { DEFAULT_WALL_HEIGHT, DEFAULT_WALL_THICKNESS, createProject } from '../model/project'
 import { OPENING_TYPES } from '../model/project'
-import type { Id, NoteColor, OpeningKind, Project } from '../model/types'
+import type { Furniture, Id, NoteColor, OpeningKind, Project } from '../model/types'
 
 enablePatches()
 
@@ -20,7 +20,7 @@ enablePatches()
  * else here — tool, settings, the wall being drawn, selection — is not part of the project.
  */
 
-export type ToolId = 'select' | 'wall' | 'room' | 'opening' | 'column' | 'dimension' | 'note' | 'calibrate' | 'move-image'
+export type ToolId = 'select' | 'wall' | 'room' | 'opening' | 'column' | 'furniture' | 'dimension' | 'note' | 'calibrate' | 'move-image'
 
 export interface WallSettings {
   thickness: number
@@ -45,6 +45,12 @@ export interface ColumnSettings {
   depth: number
 }
 
+/** The Furniture tool (D-043): the catalogue piece picked to place, and how it is turned (Q/E). */
+export interface FurnitureHand {
+  type: string
+  rotation: number
+}
+
 export interface NoteSettings {
   mode: 'pen' | 'arrow' | 'text'
   color: NoteColor
@@ -59,6 +65,8 @@ export type Ghost =
   | { kind: 'stroke'; points: Vec2[] }
   | { kind: 'calibrate'; a: Vec2 | null; cursor: Vec2 | null }
   | { kind: 'text'; at: Vec2 }
+  /** The piece about to be placed, where it would go (snapped). */
+  | { kind: 'furniture'; piece: Furniture }
 
 /** The chain of walls being drawn, before it is committed. */
 export interface WallDraft {
@@ -106,6 +114,10 @@ export interface EditorState {
   opening: OpeningSettings
   column: ColumnSettings
   note: NoteSettings
+  /** The Furniture tool: the piece picked in the catalogue, waiting to be placed. */
+  hand: FurnitureHand | null
+  /** The catalogue panel is folded away. */
+  catalogueFolded: boolean
   ghost: Ghost | null
   /** Set-scale: the two points picked on the plan image, waiting for the real length. */
   calibration: { a: Vec2; b: Vec2 } | null
@@ -142,6 +154,8 @@ export interface EditorState {
   setOpening(settings: Partial<OpeningSettings>): void
   setColumn(settings: Partial<ColumnSettings>): void
   setNote(settings: Partial<NoteSettings>): void
+  setHand(hand: FurnitureHand | null): void
+  setCatalogueFolded(folded: boolean): void
   setGhost(ghost: Ghost | null): void
   setCalibration(c: EditorState['calibration']): void
   setDraft(draft: WallDraft | null): void
@@ -176,6 +190,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
   opening: { kind: 'door', width: OPENING_TYPES.door.width, height: OPENING_TYPES.door.height, sill: OPENING_TYPES.door.sill },
   column: { round: false, width: 400, depth: 400 },
   note: { mode: 'pen', color: 'red' },
+  hand: null,
+  catalogueFolded: false,
   ghost: null,
   calibration: null,
   draft: null,
@@ -261,6 +277,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
 
   setTool(tool) {
+    const { project, selection } = get()
     set({
       tool,
       draft: null,
@@ -270,7 +287,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
       hover: null,
       ghost: null,
       calibration: null,
-      selection: tool === 'select' ? get().selection : [],
+      hand: null,
+      // Select keeps the selection; the Furniture tool keeps the furniture in it (D-043).
+      selection: tool === 'select' ? selection : tool === 'furniture' ? selection.filter((id) => project.furniture[id]) : [],
     })
   },
   setSnap(on) {
@@ -290,6 +309,12 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   setNote(settings) {
     set((s) => ({ note: { ...s.note, ...settings } }))
+  },
+  setHand(hand) {
+    set({ hand, ghost: null })
+  },
+  setCatalogueFolded(catalogueFolded) {
+    set({ catalogueFolded })
   },
   setGhost(ghost) {
     set({ ghost })
@@ -331,6 +356,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
       box: null,
       hover: null,
       ghost: null,
+      hand: null,
       calibration: null,
       file,
       unsavedSince,
@@ -352,9 +378,9 @@ export const isEmpty = (p: Project) => Object.keys(p.walls).length === 0
 /** Is snapping in effect right now (the switch is on and Alt isn't held)? */
 export const snapActive = (s: Pick<EditorState, 'snap' | 'snapSuspended'>) => s.snap && !s.snapSuspended
 
-/** Does the project still have this wall, opening, room, column, dimension or note? */
+/** Does the project still have this wall, opening, room, column, piece of furniture, dimension or note? */
 function exists(p: Project, id: Id): boolean {
-  return id in p.walls || id in p.openings || id in p.rooms || id in p.columns || id in p.dimensions || id in p.notes
+  return id in p.walls || id in p.openings || id in p.rooms || id in p.columns || id in p.furniture || id in p.dimensions || id in p.notes
 }
 
 /** Can this be selected: it exists, on a layer that is shown and unlocked (D-032)? */

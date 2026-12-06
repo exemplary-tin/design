@@ -29,7 +29,8 @@ function LockIcon({ closed }: { closed: boolean }) {
 /**
  * Layers (D-032): one row per kind of thing, each with an eye (show or hide) and a lock (shown, but it
  * can't be selected or changed). Saved with the drawing, not undo steps. The Plan image row holds the
- * picture's own controls; the Walls and Dimensions rows hold what their labels show.
+ * picture's own controls; the Walls and Dimensions rows hold what their labels show. Above them, the
+ * Drawing / Presentation style (D-045).
  */
 export function LayersPanel({ onClose }: { onClose: () => void }) {
   const view = useEditor((s) => s.project.view)
@@ -61,6 +62,15 @@ export function LayersPanel({ onClose }: { onClose: () => void }) {
         <h2>Layers</h2>
         <button type="button" className="help-close" aria-label="Close" onClick={onClose}>
           ×
+        </button>
+      </div>
+      <div className="opt-group style-switch" role="group" aria-label="Style">
+        <span className="opt-label">Style</span>
+        <button type="button" className="chip" aria-pressed={view.style === 'drawing'} title="Black lines on white, for printing" onClick={() => change((p) => void (p.view.style = 'drawing'))}>
+          Drawing
+        </button>
+        <button type="button" className="chip" aria-pressed={view.style === 'presentation'} title="Furniture in its material colours" onClick={() => change((p) => void (p.view.style = 'presentation'))}>
+          Presentation
         </button>
       </div>
       <ul className="layer-list">

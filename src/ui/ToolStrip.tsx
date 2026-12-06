@@ -21,6 +21,17 @@ const TOOLS: { id: ToolId; label: string; key: string; icon: ReactNode }[] = [
     ),
   },
   { id: 'column', label: 'Column', key: 'C', icon: <path d="M7 7h10v10H7z" fill="currentColor" /> },
+  {
+    id: 'furniture',
+    label: 'Furniture',
+    key: 'P',
+    icon: (
+      <>
+        <path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4" {...stroke} />
+        <path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4H3zM5 17v2M19 17v2" {...stroke} />
+      </>
+    ),
+  },
   { id: 'dimension', label: 'Measure', key: 'M', icon: <path d="M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3" {...stroke} /> },
   { id: 'note', label: 'Note', key: 'N', icon: <path d="M4 20c3-1 5-6 8-6s2 4 5 4 3-6 3-9M4 20l1-4" {...stroke} /> },
 ]

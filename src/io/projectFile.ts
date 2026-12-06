@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { LAYER_IDS, defaultView } from '../model/project'
+import { LAYER_IDS, MATERIAL_IDS, defaultView } from '../model/project'
 import type { Project, ProjectView, Underlay } from '../model/types'
 
 /**
@@ -14,11 +14,11 @@ import type { Project, ProjectView, Underlay } from '../model/types'
  * Versions: 1 (M1a) — levels, nodes, walls. 2 (M1b) — adds openings, rooms, columns, dimensions,
  * notes, the plan image (underlay) and room dividers (walls with kind "separator"). 3 (M1b) — adds `view`:
  * the layers' show and lock state and the dimension options (D-032); the plan image's own show and
- * lock move there.
+ * lock move there. 4 (M2) — adds `furniture`, the Furniture layer and the drawing style (D-045).
  */
 export const FILE_FORMAT = 'design-project'
 export const FILE_EXTENSION = '.design.json'
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 const mm = v.pipe(v.number(), v.finite())
 const positiveMm = v.pipe(mm, v.minValue(1))
@@ -70,6 +70,22 @@ const NoteSchema = v.object({
   text: v.optional(v.string()),
   color: v.picklist(['red', 'blue', 'ink']),
 })
+const FurnitureSchema = v.object({
+  id,
+  levelId: id,
+  type: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
+  name: v.string(),
+  x: mm,
+  y: mm,
+  rotation: mm,
+  elevation: mm,
+  width: positiveMm,
+  depth: positiveMm,
+  height: positiveMm,
+  materials: v.record(v.picklist(['main', 'frame', 'fabric']), v.picklist(MATERIAL_IDS)),
+  options: v.record(v.string(), v.string()),
+  on: v.optional(id),
+})
 const underlayFields = {
   src: v.pipe(v.string(), v.regex(/^data:image\/(png|jpeg);base64,/)),
   pxWidth: positiveMm,
@@ -90,6 +106,8 @@ const ViewSchema = v.object({
   roomSizes: v.boolean(),
   outsideDims: v.boolean(),
   centreArea: v.boolean(),
+  // Added in version 4; a version 3 file is drawn in the Drawing style.
+  style: v.optional(v.picklist(['drawing', 'presentation']), 'drawing'),
 })
 
 const header = {
@@ -113,6 +131,14 @@ const m1bFields = {
 }
 const FileV2Schema = v.object({ ...header, ...m1bFields, schemaVersion: v.literal(2), underlay: v.nullable(UnderlayV2Schema) })
 const FileV3Schema = v.object({ ...header, ...m1bFields, schemaVersion: v.literal(3), underlay: v.nullable(UnderlaySchema), view: ViewSchema })
+const FileV4Schema = v.object({
+  ...header,
+  ...m1bFields,
+  schemaVersion: v.literal(4),
+  furniture: v.record(v.string(), FurnitureSchema),
+  underlay: v.nullable(UnderlaySchema),
+  view: ViewSchema,
+})
 
 export interface SavedFile {
   project: Project
@@ -138,6 +164,7 @@ export function serializeProject(p: Project, savedAt: Date, app: string): string
     columns: p.columns,
     dimensions: p.dimensions,
     notes: p.notes,
+    furniture: p.furniture,
     underlay: p.underlay,
     view: p.view,
   }
@@ -180,7 +207,7 @@ export function parseProjectFile(text: string): SavedFile {
     savedAtText = f.savedAt
     migratedFrom = 1
     project = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,
@@ -191,6 +218,7 @@ export function parseProjectFile(text: string): SavedFile {
       columns: {},
       dimensions: {},
       notes: {},
+      furniture: {},
       underlay: null,
       view: defaultView(),
     }
@@ -207,7 +235,7 @@ export function parseProjectFile(text: string): SavedFile {
       view.layers.image = { visible, locked }
     }
     project = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,
@@ -218,14 +246,16 @@ export function parseProjectFile(text: string): SavedFile {
       columns: f.columns,
       dimensions: f.dimensions,
       notes: f.notes,
+      furniture: {},
       underlay,
       view,
     }
-  } else {
+  } else if (version === 3) {
     const f = check(FileV3Schema, raw)
     savedAtText = f.savedAt
+    migratedFrom = 3
     project = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,
@@ -236,6 +266,26 @@ export function parseProjectFile(text: string): SavedFile {
       columns: f.columns,
       dimensions: f.dimensions,
       notes: f.notes,
+      furniture: {},
+      underlay: f.underlay,
+      view: f.view,
+    }
+  } else {
+    const f = check(FileV4Schema, raw)
+    savedAtText = f.savedAt
+    project = {
+      schemaVersion: 4,
+      projectId: f.projectId,
+      name: f.name,
+      levels: f.levels,
+      nodes: f.nodes,
+      walls: f.walls,
+      openings: f.openings,
+      rooms: f.rooms,
+      columns: f.columns,
+      dimensions: f.dimensions,
+      notes: f.notes,
+      furniture: f.furniture,
       underlay: f.underlay,
       view: f.view,
     }
@@ -247,6 +297,8 @@ export function parseProjectFile(text: string): SavedFile {
   for (const o of Object.values(project.openings)) {
     if (!project.walls[o.wallId]) throw new ProjectFileError('This project file is damaged (a door or window refers to a missing wall).')
   }
+  // A piece that sat on one that is gone stands on the floor.
+  for (const f of Object.values(project.furniture)) if (f.on && !project.furniture[f.on]) delete f.on
   const savedAt = savedAtText ? Date.parse(savedAtText) : NaN
   return { project, savedAt: Number.isNaN(savedAt) ? null : savedAt, migratedFrom }
 }

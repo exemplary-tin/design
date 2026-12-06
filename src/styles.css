@@ -508,6 +508,18 @@ button:focus-visible {
   cursor: grab;
 }
 
+.plan-svg.tool-furniture {
+  cursor: default;
+}
+
+.plan-svg.tool-furniture.over-item {
+  cursor: move;
+}
+
+.plan-svg.tool-furniture.over-handle {
+  cursor: grab;
+}
+
 .wall-hover {
   fill: none;
   stroke: var(--accent);
@@ -677,6 +689,13 @@ button:disabled,
 .props h2 {
   margin: 0;
   font-size: 16px;
+}
+
+/* A piece of furniture has a lot to set: the panel scrolls rather than running off the plan. */
+.props {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .props .num-field {
@@ -1285,4 +1304,185 @@ button:disabled,
   gap: 6px;
   max-height: 40vh;
   overflow: auto;
+}
+
+/* Furniture in plan (D-044): top-view parts, filled so higher parts cover lower ones. */
+.furn {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 0.9px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* Lifted above the cut plane (a wall shelf): dashed, see-through. */
+.furn.is-dashed {
+  fill: none;
+  stroke: var(--muted);
+  stroke-dasharray: 6 4;
+}
+
+/* Presentation style (D-045): parts in their material colours (set on each part), with softer lines. */
+.furniture.is-presentation .furn {
+  stroke: rgb(0 0 0 / 0.45);
+  stroke-width: 0.75px;
+}
+
+.furniture.is-presentation .furn.is-dashed {
+  fill-opacity: 0.35;
+}
+
+.furn-ghost path {
+  fill: rgb(255 255 255 / 0.75);
+  stroke: var(--accent);
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* The furniture catalogue (D-043), on the left of the plan */
+.catalogue {
+  position: absolute;
+  top: 12px;
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(250px, calc(100% - 24px));
+  max-height: calc(100% - 76px);
+  padding: 12px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.1);
+}
+
+.catalogue h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.catalogue-search {
+  width: 100%;
+  min-height: 36px;
+}
+
+.catalogue-cats .chip {
+  min-height: 30px;
+  min-width: 0;
+  padding: 0 9px;
+  font-size: 13px;
+}
+
+.catalogue-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.piece-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 96px;
+  padding: 6px 4px;
+  border-color: var(--rule);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.piece-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: rgb(210 69 43 / 0.06);
+}
+
+.piece-thumb {
+  width: 64px;
+  height: 48px;
+}
+
+.piece-thumb path {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.piece-name {
+  font-weight: 600;
+}
+
+.piece-size {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalogue-empty {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.catalogue-tab {
+  position: absolute;
+  top: 12px;
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 3;
+  min-height: 40px;
+  border-color: var(--ink);
+  background: var(--sheet);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.1);
+}
+
+.bar-placing {
+  font-size: 14px;
+}
+
+/* Materials (D-041, D-045) */
+.material-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swatch {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 0.25);
+  border-radius: 50%;
+}
+
+.swatch[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--sheet),
+    0 0 0 4px var(--ink);
+}
+
+.style-switch {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
 }

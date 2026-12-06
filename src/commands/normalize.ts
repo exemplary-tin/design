@@ -2,6 +2,7 @@ import { closestOnSegment, segmentIntersection } from '../geometry/segment'
 import { dist } from '../geometry/vec'
 import { newId } from '../model/ids'
 import type { Id, Project, Wall } from '../model/types'
+import { syncFurniture } from './furniture'
 import { openingPositions, reattachOpenings } from './openings'
 import { syncRooms } from './rooms'
 
@@ -15,7 +16,8 @@ import { syncRooms } from './rooms'
  *  5. zero-length walls, duplicate walls and nodes without walls are removed;
  *  6. doors and windows go back onto the wall piece under them (or are removed with their wall);
  *  7. rooms are matched to the walls' enclosed faces (names survive, see `syncRooms`; pass the project
- *     as it was before the edit so a moved room keeps its name).
+ *     as it was before the edit so a moved room keeps its name);
+ *  8. furniture in whole millimetres, and what sits on a piece kept on its top (`syncFurniture`).
  * Collinear walls are never merged automatically: that would surprise and would lose ids.
  */
 export const MERGE_TOL = 2
@@ -36,6 +38,7 @@ export function normalize(p: Project, before?: Project): void {
   dropOrphanNodes(p)
   reattachOpenings(p, openingsBefore)
   syncRooms(p, before)
+  syncFurniture(p)
 }
 
 function mergeCloseNodes(p: Project): void {

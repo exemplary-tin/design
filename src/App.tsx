@@ -12,6 +12,7 @@ import { useShortcuts } from './ui/useShortcuts'
 import { CalibrateDialog } from './ui/PlanImageControls'
 import { LayersPanel } from './ui/LayersPanel'
 import { OptionsBar } from './ui/OptionsBar'
+import { CataloguePanel } from './ui/CataloguePanel'
 
 const coord = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
@@ -65,7 +66,7 @@ export function App() {
           className="bar-btn"
           aria-expanded={layers}
           onClick={() => setLayers(!layers)}
-          title="Show, hide and lock the plan image, walls, doors, dimensions, notes and grid"
+          title="Show, hide and lock the plan image, walls, doors, furniture, dimensions, notes and grid; Drawing or Presentation style"
         >
           Layers
         </button>
@@ -89,7 +90,8 @@ export function App() {
           <OptionsBar />
           <div className="plan-wrap">
             <PlanCanvas onCursor={setCursor} />
-            {tool === 'select' && <PropertiesPanel />}
+            {tool === 'furniture' && <CataloguePanel />}
+            {(tool === 'select' || tool === 'furniture') && <PropertiesPanel />}
             <NoticeToast />
             {layers && <LayersPanel onClose={() => setLayers(false)} />}
             <CalibrateDialog />
@@ -127,7 +129,7 @@ export function App() {
         <span className="status-right">
           {snap && !snapping ? <b className="free">Free drawing (Alt)</b> : null}
           <span className="build">
-            M1b · build <code>{__BUILD_SHA__}</code>
+            M2 · build <code>{__BUILD_SHA__}</code>
           </span>
         </span>
       </footer>

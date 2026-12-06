@@ -54,23 +54,51 @@ export function wallOfRef(p: Project, ref: string | undefined): Id | null {
 
 /** `label`: a room's label (the id is the room's), which can be dragged (D-037). */
 export type Hit =
-  | { kind: 'opening' | 'column' | 'dimension' | 'note' | 'label' | 'wall' | 'room'; id: Id }
+  | { kind: 'opening' | 'column' | 'furniture' | 'dimension' | 'note' | 'label' | 'wall' | 'room'; id: Id }
 
 /**
  * Where a room label can be grabbed, in plan mm: its name, area and size lines (drawn at a fixed screen
- * size, so the box is worked out in screen pixels around the label spot).
+ * size, so the box is worked out in screen pixels around the label spot). `tight`: only right on its
+ * text — there it wins over furniture under it; around it, the furniture does.
  */
-export function labelHit(at: Vec2, label: Vec2, name: string, zoom: number): boolean {
+export function labelHit(at: Vec2, label: Vec2, name: string, zoom: number, tight = false): boolean {
+  if (tight) {
+    const half = Math.max(name.length * 9, 90) / 2 / zoom
+    return Math.abs(at.x - label.x) <= half && at.y <= label.y + 21 / zoom && at.y >= label.y - 27 / zoom
+  }
   const halfWidth = Math.max(name.length * 9, 130) / 2 / zoom
   return Math.abs(at.x - label.x) <= halfWidth && at.y <= label.y + 24 / zoom && at.y >= label.y - 30 / zoom
 }
 
+/** The piece of furniture whose part (the topmost one) is under the pointer, on a layer that can be changed. */
+export function furnitureAt(p: Project, at: Vec2, zoom: number): Id | null {
+  if (!isEditable(p, 'furniture')) return null
+  const parts = planDrawing(p).furniture
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const part = parts[i]!
+    if (pointInPolygon(at, part.outline)) return part.id
+  }
+  // Near the edge of a thin part (a leg, a lamp's pole).
+  const reach = 5 / zoom
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const o = parts[i]!.outline
+    if (o.some((q, k) => closestOnSegment(at, q, o[(k + 1) % o.length]!).dist <= reach)) return parts[i]!.id
+  }
+  return null
+}
+
 /**
- * The thing under the pointer, in order: doors and windows, columns, dimensions, notes, room labels,
- * walls and room dividers, then rooms (only when `rooms` is true: a room is picked by a tap, not by a
- * drag). Things on hidden or locked layers are passed over (D-032).
+ * The thing under the pointer, in order: doors and windows, columns, dimensions, notes, room labels
+ * (right on their text), furniture, the rest of a room label's box, walls and room dividers, then rooms
+ * (only when `rooms` is true: a room is picked by a tap, not by a drag). Things on hidden or locked
+ * layers are passed over (D-032). With `only: 'furniture'` (the Furniture tool, D-043), nothing else
+ * is picked.
  */
-export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolean }): Hit | null {
+export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolean; only?: 'furniture' }): Hit | null {
+  if (opts.only === 'furniture') {
+    const id = furnitureAt(p, at, zoom)
+    return id ? { kind: 'furniture', id } : null
+  }
   const px = (n: number) => n / zoom
   const drawing = planDrawing(p)
   const geometry = wallGeometry(p)
@@ -108,6 +136,9 @@ export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolea
       for (let i = 1; i < pts.length; i++) if (closestOnSegment(at, pts[i - 1]!, pts[i]!).dist <= px(8)) return { kind: 'note', id: note.id }
     }
   }
+  if (walls) for (const r of drawing.rooms) if (labelHit(at, r.label, r.room.name || 'Room', zoom, true)) return { kind: 'label', id: r.room.id }
+  const piece = furnitureAt(p, at, zoom)
+  if (piece) return { kind: 'furniture', id: piece }
   if (!walls) return null
   for (const r of drawing.rooms) if (labelHit(at, r.label, r.room.name || 'Room', zoom)) return { kind: 'label', id: r.room.id }
   let best: { id: Id; d: number } | null = null

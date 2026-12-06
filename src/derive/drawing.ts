@@ -1,4 +1,6 @@
 import { columnOutline } from '../commands/items'
+import { pieceSymbol } from '../furniture/symbol'
+import type { Slot } from '../furniture/kit'
 import { clipToSlab } from '../geometry/clip'
 import { components, findFaces } from '../geometry/graph/faces'
 import { rectangleSize, roomShapes, simplify } from '../geometry/rooms'
@@ -53,12 +55,26 @@ export interface DimLine {
   offset: number
 }
 
+/** One part of a piece of furniture seen from above (D-044). */
+export interface FurniturePart {
+  /** The piece. */
+  id: Id
+  outline: Vec2[]
+  /** Height of the part's top above the floor: parts are drawn lowest first. */
+  top: number
+  slot: Slot
+  /** The piece is above the cut plane. */
+  dashed: boolean
+}
+
 export interface PlanDrawing {
   poche: string
   openings: OpeningSymbol[]
   rooms: RoomDrawing[]
   columns: { id: Id; outline: Vec2[] }[]
   outside: DimLine[]
+  /** Every part of every piece of furniture, lowest top first (so higher parts cover lower ones). */
+  furniture: FurniturePart[]
 }
 
 const cache = new WeakMap<Project, PlanDrawing>()
@@ -116,7 +132,17 @@ function build(p: Project): PlanDrawing {
   const columns = Object.values(p.columns).map((c) => ({ id: c.id, outline: columnOutline(c) }))
   for (const c of columns) pieces.push(polygonPath(c.outline))
 
-  return { poche: pieces.join(''), openings, rooms, columns, outside: outsideDims(p) }
+  return { poche: pieces.join(''), openings, rooms, columns, outside: outsideDims(p), furniture: furnitureParts(p) }
+}
+
+/** Every furniture part, sorted by the height of its top; the ones above the cut plane last. */
+function furnitureParts(p: Project): FurniturePart[] {
+  const out: FurniturePart[] = []
+  for (const f of Object.values(p.furniture ?? {})) {
+    const s = pieceSymbol(f)
+    for (const part of s.parts) out.push({ id: f.id, outline: part.outline, top: part.top, slot: part.slot, dashed: s.dashed })
+  }
+  return out.sort((a, b) => Number(a.dashed) - Number(b.dashed) || a.top - b.top)
 }
 
 /** The automatic label spot moved by the room's label offset, if it is still on the floor (D-037). */

@@ -2,13 +2,14 @@ import { useEffect } from 'react'
 import { isTypingTarget } from '../input/navigation'
 import { useEditor } from '../store/editor'
 import { switchTool } from '../tools'
+import { duplicateSelection } from '../tools/furnitureTool'
 import { selectAll } from '../tools/selectTool'
 import { requestOpen, save } from './fileActions'
 
 /**
  * App-wide keys (physical keys, any layout): Ctrl+S save (Shift: save as), Ctrl+O open,
- * Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo, Ctrl+A select all, G snap, and tools:
- * V select, L wall, R room, O door/window, C column, M measure, N note.
+ * Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo, Ctrl+A select all, Ctrl+D duplicate furniture, G snap,
+ * and tools: V select, L wall, R room, O door/window, C column, P furniture, M measure, N note.
  */
 export function useShortcuts() {
   useEffect(() => {
@@ -36,8 +37,11 @@ export function useShortcuts() {
         s.redo()
       } else if (mod && e.code === 'KeyA') {
         e.preventDefault()
-        switchTool('select')
+        if (s.tool !== 'furniture') switchTool('select')
         selectAll()
+      } else if (mod && e.code === 'KeyD') {
+        e.preventDefault() // never the browser's bookmark
+        duplicateSelection()
       } else if (!mod && !e.altKey && !e.shiftKey) {
         const tools: Record<string, Parameters<typeof switchTool>[0]> = {
           KeyV: 'select',
@@ -45,6 +49,7 @@ export function useShortcuts() {
           KeyR: 'room',
           KeyO: 'opening',
           KeyC: 'column',
+          KeyP: 'furniture',
           KeyM: 'dimension',
           KeyN: 'note',
         }

@@ -131,8 +131,40 @@ export interface Underlay {
   fileName: string
 }
 
-/** The layers (D-032): fixed, one per kind of thing. Furniture joins them in M2. */
-export type LayerId = 'image' | 'walls' | 'openings' | 'dimensions' | 'notes' | 'grid'
+/**
+ * A piece of furniture (M2): a catalogue type built from its kit of parts at this size (D-034, D-036).
+ * Its own frame: x across the width from its left (as seen from the front), y from the front (0) to the
+ * back, z up. In plan, (x, y) is the centre of its footprint; rotation 0 has its front facing south
+ * (plan -y), its back to the north.
+ */
+export interface Furniture {
+  id: Id
+  levelId: Id
+  /** The catalogue entry it is built from. */
+  type: string
+  name: string
+  x: number
+  y: number
+  /** Degrees, counter-clockwise. */
+  rotation: number
+  /** Lift above the floor, mm (a wall shelf; a monitor on a desk). */
+  elevation: number
+  width: number
+  depth: number
+  height: number
+  /** Material per slot (D-041, D-045). */
+  materials: Partial<Record<MaterialSlot, MaterialId>>
+  /** The piece's own choices, e.g. { base: 'legs' } or { shape: 'round' }. */
+  options: Record<string, string>
+  /** The piece it sits on (D-040): it moves and turns with it, and its lift follows that piece's top. */
+  on?: Id
+}
+
+export type MaterialSlot = 'main' | 'frame' | 'fabric'
+export type MaterialId = 'light-wood' | 'dark-wood' | 'white' | 'black' | 'metal' | 'grey' | 'beige' | 'blue' | 'green'
+
+/** The layers (D-032): fixed, one per kind of thing. */
+export type LayerId = 'image' | 'walls' | 'openings' | 'furniture' | 'dimensions' | 'notes' | 'grid'
 
 export interface LayerState {
   /** Shown. A hidden layer can't be selected or snapped to. */
@@ -150,11 +182,13 @@ export interface ProjectView {
   outsideDims: boolean
   /** Room labels show centre-line area instead of net area (D-016). */
   centreArea: boolean
+  /** Drawing: black lines on white, for printing. Presentation: furniture in its material colours (D-013, D-045). */
+  style: 'drawing' | 'presentation'
 }
 
 export interface Project {
   /** File format version; files are migrated forward when opened. */
-  schemaVersion: 3
+  schemaVersion: 4
   /** Stays the same across saves, so Open can tell versions of one project apart. */
   projectId: Id
   name: string
@@ -166,6 +200,7 @@ export interface Project {
   columns: Record<Id, Column>
   dimensions: Record<Id, Dimension>
   notes: Record<Id, Note>
+  furniture: Record<Id, Furniture>
   underlay: Underlay | null
   view: ProjectView
 }

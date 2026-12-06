@@ -1,5 +1,5 @@
 import { newId } from './ids'
-import type { LayerId, OpeningKind, Project, ProjectView } from './types'
+import type { LayerId, MaterialId, OpeningKind, Project, ProjectView } from './types'
 
 /** Wall thickness presets, mm: partition, light wall, concrete wall, exterior wall. */
 export const WALL_THICKNESS_PRESETS = [100, 150, 200, 250] as const
@@ -33,12 +33,13 @@ export const OPENING_TYPES: Record<OpeningKind, { label: string; width: number; 
 }
 
 /** The layers (D-032), in the order the Layers panel lists them. */
-export const LAYER_IDS: readonly LayerId[] = ['image', 'walls', 'openings', 'dimensions', 'notes', 'grid']
+export const LAYER_IDS: readonly LayerId[] = ['image', 'walls', 'openings', 'furniture', 'dimensions', 'notes', 'grid']
 
 export const LAYER_NAMES: Record<LayerId, string> = {
   image: 'Plan image',
   walls: 'Walls, rooms and columns',
   openings: 'Doors and windows',
+  furniture: 'Furniture',
   dimensions: 'Dimensions',
   notes: 'Notes',
   grid: 'Grid',
@@ -48,12 +49,12 @@ export const LAYER_NAMES: Record<LayerId, string> = {
 export function defaultView(): ProjectView {
   const layers = {} as ProjectView['layers']
   for (const id of LAYER_IDS) layers[id] = { visible: true, locked: false }
-  return { layers, roomSizes: true, outsideDims: false, centreArea: false }
+  return { layers, roomSizes: true, outsideDims: false, centreArea: false, style: 'drawing' }
 }
 
 export function createProject(name = 'Untitled'): Project {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     projectId: newId(),
     name,
     levels: [{ id: 'L1', name: 'Level 1', elevation: 0, height: 2700 }],
@@ -64,7 +65,24 @@ export function createProject(name = 'Untitled'): Project {
     columns: {},
     dimensions: {},
     notes: {},
+    furniture: {},
     underlay: null,
     view: defaultView(),
   }
 }
+
+/** The materials (D-041): their names and the colour they tint the presentation view with. */
+export const MATERIALS: { id: MaterialId; label: string; colour: string }[] = [
+  { id: 'light-wood', label: 'Light wood', colour: '#d9bf94' },
+  { id: 'dark-wood', label: 'Dark wood', colour: '#7a5638' },
+  { id: 'white', label: 'White', colour: '#f6f5f1' },
+  { id: 'black', label: 'Black', colour: '#2e2e2e' },
+  { id: 'metal', label: 'Metal', colour: '#aeb3b9' },
+  { id: 'grey', label: 'Grey fabric', colour: '#9b9c9e' },
+  { id: 'beige', label: 'Beige fabric', colour: '#dccfb6' },
+  { id: 'blue', label: 'Blue fabric', colour: '#6283a8' },
+  { id: 'green', label: 'Green fabric', colour: '#748f6c' },
+]
+
+export const MATERIAL_IDS = MATERIALS.map((m) => m.id)
+export const materialColour = (id: MaterialId): string => MATERIALS.find((m) => m.id === id)?.colour ?? '#cccccc'

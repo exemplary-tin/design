@@ -275,7 +275,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     const s = useEditor.getState()
     const panOnly =
       (e.pointerType === 'mouse' && (e.button === 1 || spaceHeld.current)) ||
-      (e.pointerType === 'touch' && s.penSeen && s.tool !== 'select' && s.tool !== 'move-image')
+      (e.pointerType === 'touch' && s.penSeen && s.tool !== 'select' && s.tool !== 'furniture' && s.tool !== 'move-image')
     if (!panOnly && tool().down(toolPointer(e, p, c))) gesture.current = { kind: 'tool', id: e.pointerId }
     else gesture.current = { kind: 'drag', id: e.pointerId, from: p, cam: c, moved: false }
   }

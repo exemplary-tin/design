@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { addFurniture, newPiece } from '../commands/furniture'
 import { addColumn } from '../commands/items'
 import { setLayer } from '../commands/layers'
 import { normalize } from '../commands/normalize'
@@ -46,6 +47,20 @@ describe('layers', () => {
     expect(drawSnapTargets(p, 'centre')).toEqual({ nodes: [], walls: [] })
     expect(drawSnapTargets(p, 'inside')).toEqual({ nodes: [], walls: [] })
     expect(wallNear(p, onWall, 50)).toBeNull()
+  })
+
+  it('furniture on a hidden or locked layer is not picked; the Furniture tool picks only furniture', () => {
+    const p = room()
+    const table = addFurniture(p, newPiece('side-table', { x: 3000, y: 2200, rotation: 0 }))
+    normalize(p)
+    expect(itemAt(p, { x: 3000, y: 2200 }, zoom, { rooms: true })).toEqual({ kind: 'furniture', id: table })
+    expect(itemAt(p, onWall, zoom, { rooms: false, only: 'furniture' })).toBeNull()
+    setLayer(p, 'furniture', { locked: true })
+    expect(itemAt(p, { x: 3000, y: 2200 }, zoom, { rooms: false })).toBeNull()
+    expect(toolBlocked(p, 'furniture')).toEqual({ layer: 'furniture', reason: 'locked' })
+    setLayer(p, 'furniture', { locked: false, visible: false })
+    expect(itemAt(p, { x: 3000, y: 2200 }, zoom, { rooms: false })).toBeNull()
+    expect(toolBlocked(p, 'furniture')).toEqual({ layer: 'furniture', reason: 'hidden' })
   })
 
   it('a hidden grid is not snapped to', () => {

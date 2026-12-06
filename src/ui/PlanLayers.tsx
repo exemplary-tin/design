@@ -2,6 +2,10 @@ import { useMemo } from 'react'
 import { columnOutline } from '../commands/items'
 import { centreLine } from '../commands/walls'
 import { openingSymbol, planDrawing, polylinePath, roomArea } from '../derive/drawing'
+import type { FurniturePart } from '../derive/drawing'
+import { entryOf } from '../furniture/catalogue'
+import type { Slot } from '../furniture/kit'
+import { footprint, pieceSymbol } from '../furniture/symbol'
 import { separatorLines, wallGeometry } from '../derive/plan'
 import { compose, imageToPlan, svgMatrix } from '../geometry/affine'
 import type { Affine } from '../geometry/affine'
@@ -13,9 +17,11 @@ import type { SnapResult } from '../geometry/snap'
 import { add, dist, norm, perpLeft, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { computeWallGeometry, polygonPath } from '../geometry/walls/joins'
-import type { Note, Underlay, Wall, WallNode } from '../model/types'
+import { materialColour } from '../model/project'
+import type { Furniture, MaterialId, Note, Project, Underlay, Wall, WallNode } from '../model/types'
 import { m2ToPyeong, mm2ToM2 } from '../model/units'
 import { useEditor } from '../store/editor'
+import { resizable, sideHandles } from '../tools/selectTool'
 
 const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
@@ -65,6 +71,7 @@ export function PlanLayers({ cam, vp }: Props) {
   const shown = {
     walls: view.layers.walls.visible,
     openings: view.layers.openings.visible,
+    furniture: view.layers.furniture.visible,
     dimensions: view.layers.dimensions.visible,
     notes: view.layers.notes.visible,
   }
@@ -111,8 +118,13 @@ export function PlanLayers({ cam, vp }: Props) {
           ghostWall.thickness / 2,
         )
       : null
-  const outlineOf = (id: string) =>
-    geometry.get(id)?.polygon ?? drawing.openings.find((o) => o.id === id)?.outline ?? drawing.columns.find((c) => c.id === id)?.outline
+  const outlineOf = (id: string) => {
+    const f = project.furniture[id]
+    if (f) return footprint(f)
+    return geometry.get(id)?.polygon ?? drawing.openings.find((o) => o.id === id)?.outline ?? drawing.columns.find((c) => c.id === id)?.outline
+  }
+  const tool = useEditor((s) => s.tool)
+  const sized = (tool === 'select' || tool === 'furniture') && !preview ? resizable(project, selection) : null
 
   return (
     <>
@@ -123,13 +135,15 @@ export function PlanLayers({ cam, vp }: Props) {
         data-room-count={drawing.rooms.length}
         data-hidden={shown.walls ? undefined : 'true'}
       >
+        {shown.walls &&
+          drawing.rooms
+            .filter((r) => selected.has(r.room.id))
+            .map((r) => (
+              <path key={r.room.id} className="room-selected" d={polygonPath(r.shape.net) + r.shape.holes.map((h) => polygonPath(h.net)).join('')} fillRule="evenodd" />
+            ))}
+        {shown.furniture && <FurnitureParts parts={drawing.furniture} project={project} presentation={view.style === 'presentation'} />}
         {shown.walls && (
           <>
-            {drawing.rooms
-              .filter((r) => selected.has(r.room.id))
-              .map((r) => (
-                <path key={r.room.id} className="room-selected" d={polygonPath(r.shape.net) + r.shape.holes.map((h) => polygonPath(h.net)).join('')} fillRule="evenodd" />
-              ))}
             <path className="poche" d={drawing.poche} />
             {[...geometry.values()].map((g) => (
               <path key={g.id} className="wall" data-wall-id={g.id} d={polygonPath(g.polygon)} />
@@ -183,6 +197,7 @@ export function PlanLayers({ cam, vp }: Props) {
             )}
           />
         )}
+        {ghost?.kind === 'furniture' && <FurnitureGhost piece={ghost.piece} />}
         {ghost?.kind === 'rect' && <path className="ghost-outline" d={polygonPath([ghost.a, { x: ghost.b.x, y: ghost.a.y }, ghost.b, { x: ghost.a.x, y: ghost.b.y }])} />}
         {ghost?.kind === 'stroke' && ghost.points.length > 1 && <path className={`note-stroke note-${noteColor}`} d={polylinePath([{ points: ghost.points }])} />}
       </g>
@@ -244,6 +259,14 @@ export function PlanLayers({ cam, vp }: Props) {
         </g>
       )}
 
+      {sized && (
+        <g className="handles" data-testid="side-handles">
+          {sideHandles(sized, cam.zoom).map((h) => {
+            const sp = toScreen(h.at)
+            return <circle key={h.side} className={hover?.kind === 'handle' && hover.id === `${sized.id}:${h.side}` ? 'handle is-hover' : 'handle'} data-side={h.side} cx={sp.x} cy={sp.y} r={5.5} />
+          })}
+        </g>
+      )}
       {box && <SelectionBox box={box} toScreen={toScreen} />}
       {ghost?.kind === 'rect' && <RectSize a={ghost.a} b={ghost.b} typed={ghost.typed} toScreen={toScreen} />}
       {ghost?.kind === 'dimension' && <DimGhost g={ghost} toScreen={toScreen} />}
@@ -275,6 +298,45 @@ export function PlanLayers({ cam, vp }: Props) {
       )}
       {!draft && cursorSnap && <SnapMark snap={cursorSnap} toScreen={toScreen} />}
     </>
+  )
+}
+
+/** The colour a part is tinted with in the presentation style (D-041, D-045). */
+function partColour(f: Furniture | undefined, slot: Slot): string {
+  if (slot !== 'main' && slot !== 'frame' && slot !== 'fabric') return materialColour(slot)
+  const chosen: MaterialId | undefined = f?.materials[slot] ?? (f ? entryOf(f.type).slots[slot]?.default : undefined)
+  return chosen ? materialColour(chosen) : '#ffffff'
+}
+
+/**
+ * Furniture in plan (D-044): every part as its top-view outline, lowest first, each filled so higher
+ * parts cover lower ones. White in the drawing style, its material colour in the presentation style.
+ */
+function FurnitureParts({ parts, project, presentation }: { parts: FurniturePart[]; project: Project; presentation: boolean }) {
+  return (
+    <g className={presentation ? 'furniture is-presentation' : 'furniture'} data-testid="furniture" data-count={Object.keys(project.furniture).length}>
+      {parts.map((part, i) => (
+        <path
+          key={`${part.id}:${i}`}
+          className={part.dashed ? 'furn is-dashed' : 'furn'}
+          data-piece={part.id}
+          d={polygonPath(part.outline)}
+          style={presentation ? { fill: partColour(project.furniture[part.id], part.slot) } : undefined}
+        />
+      ))}
+    </g>
+  )
+}
+
+/** The piece about to be placed. */
+function FurnitureGhost({ piece }: { piece: Furniture }) {
+  const s = pieceSymbol(piece)
+  return (
+    <g className="furn-ghost" data-testid="furniture-ghost">
+      {s.parts.map((part, i) => (
+        <path key={i} d={polygonPath(part.outline)} />
+      ))}
+    </g>
   )
 }
 

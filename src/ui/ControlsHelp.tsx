@@ -1,4 +1,4 @@
-const KEY = 'design.help.closed.v4'
+const KEY = 'design.help.closed.v5'
 
 export function helpWasClosed(): boolean {
   try {
@@ -70,6 +70,17 @@ export function ControlsHelp({ onClose }: Props) {
           </dd>
           <dd>Rooms are found from closed walls: tap inside one (Select) to name it; drag its label to move it</dd>
           <dd>Layers: import a plan picture to trace (then Set scale with a length you know); show, hide or lock each kind of thing</dd>
+        </dl>
+        <dl>
+          <dt>Furniture</dt>
+          <dd>
+            <kbd>P</kbd> furniture: pick a piece in the catalogue, then tap the plan
+          </dd>
+          <dd>Near a wall a piece turns its back to it and sits flush · small things sit on desks</dd>
+          <dd>
+            <kbd>Q</kbd> <kbd>E</kbd> turn 15° (<kbd>Shift</kbd> 90°) · drag the side dots to resize · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate
+          </dd>
+          <dd>Layers: Drawing or Presentation style</dd>
         </dl>
         <dl>
           <dt>Files</dt>

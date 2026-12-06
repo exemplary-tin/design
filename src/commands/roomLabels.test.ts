@@ -93,5 +93,10 @@ describe('room labels', () => {
     expect(labelHit({ x: 2500, y: 1500 }, at, 'Study', 0.1)).toBe(true) // 50 px to the side
     expect(labelHit({ x: 2800, y: 1500 }, at, 'Study', 0.1)).toBe(false) // 80 px: past the text
     expect(labelHit({ x: 2000, y: 1500 + 400 }, at, 'Study', 0.1)).toBe(false) // 40 px above
+    // Right on its text only (where it wins over furniture under it).
+    expect(labelHit({ x: 2000, y: 1500 }, at, 'Study', 0.1, true)).toBe(true)
+    expect(labelHit({ x: 2400, y: 1500 - 200 }, at, 'Study', 0.1, true)).toBe(true) // on the size line
+    expect(labelHit({ x: 2500, y: 1500 }, at, 'Study', 0.1, true)).toBe(false) // 50 px: beside the text
+    expect(labelHit({ x: 2000, y: 1500 + 230 }, at, 'Study', 0.1, true)).toBe(false) // 23 px: above the name
   })
 })

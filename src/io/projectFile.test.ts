@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addWallPath } from '../commands/walls'
 import { normalize } from '../commands/normalize'
+import { addFurniture, newPiece } from '../commands/furniture'
 import { setLayer } from '../commands/layers'
 import { createProject, defaultView } from '../model/project'
 import { ProjectFileError, SCHEMA_VERSION, fileNameFor, nameFromFileName, parseProjectFile, serializeProject } from './projectFile'
@@ -55,10 +56,11 @@ describe('project file', () => {
   it('upgrades a version 1 file (M1a) to the current version', () => {
     const v1 = JSON.parse(serializeProject(sample(), new Date(), 'x'))
     v1.schemaVersion = 1
-    for (const k of ['openings', 'rooms', 'columns', 'dimensions', 'notes', 'underlay', 'view']) delete v1[k]
+    for (const k of ['openings', 'rooms', 'columns', 'dimensions', 'notes', 'furniture', 'underlay', 'view']) delete v1[k]
     const back = parseProjectFile(JSON.stringify(v1))
     expect(back.migratedFrom).toBe(1)
-    expect(back.project.schemaVersion).toBe(3)
+    expect(back.project.schemaVersion).toBe(4)
+    expect(back.project.furniture).toEqual({})
     expect(back.project.openings).toEqual({})
     expect(back.project.underlay).toBeNull()
     expect(back.project.view).toEqual(defaultView())
@@ -81,14 +83,54 @@ describe('project file', () => {
     const v2 = JSON.parse(serializeProject(sample(), new Date(), 'x'))
     v2.schemaVersion = 2
     delete v2.view
+    delete v2.furniture
     v2.underlay = { ...underlay, visible: false, locked: true }
     const back = parseProjectFile(JSON.stringify(v2))
     expect(back.migratedFrom).toBe(2)
-    expect(back.project.schemaVersion).toBe(3)
+    expect(back.project.schemaVersion).toBe(4)
     expect(back.project.underlay).toEqual(underlay)
     expect(back.project.view.layers.image).toEqual({ visible: false, locked: true })
     expect(back.project.view.layers.walls).toEqual({ visible: true, locked: false })
     expect(back.project.view.roomSizes).toBe(true)
+  })
+
+  it('upgrades a version 3 file: no furniture yet, the furniture layer shown, the Drawing style (D-045)', () => {
+    const v3 = JSON.parse(serializeProject(sample(), new Date(), 'x'))
+    v3.schemaVersion = 3
+    delete v3.furniture
+    delete v3.view.style
+    delete v3.view.layers.furniture
+    const back = parseProjectFile(JSON.stringify(v3))
+    expect(back.migratedFrom).toBe(3)
+    expect(back.project.schemaVersion).toBe(4)
+    expect(back.project.furniture).toEqual({})
+    expect(back.project.view.layers.furniture).toEqual({ visible: true, locked: false })
+    expect(back.project.view.style).toBe('drawing')
+  })
+
+  it('round-trips furniture: sizes, materials, options, what sits on what, and the style', () => {
+    const p = sample()
+    const desk = addFurniture(p, newPiece('desk', { x: 2000, y: 1500, rotation: 90 }))
+    p.furniture[desk]!.materials.main = 'dark-wood'
+    p.furniture[desk]!.options.base = 'panels'
+    addFurniture(p, newPiece('monitor', { x: 2000, y: 1500, rotation: 90 }))
+    normalize(p)
+    p.view.style = 'presentation'
+    const back = parseProjectFile(serializeProject(p, new Date(), 'x')).project
+    expect(back).toEqual(p)
+    expect(Object.values(back.furniture).find((f) => f.type === 'monitor')!.on).toBe(desk)
+  })
+
+  it('rejects a piece of furniture with an unknown material; one sitting on a missing piece stands on the floor', () => {
+    const p = sample()
+    const desk = addFurniture(p, newPiece('desk', { x: 2000, y: 1500, rotation: 0 }))
+    const lamp = addFurniture(p, newPiece('desk-lamp', { x: 2000, y: 1500, rotation: 0 }))
+    const file = JSON.parse(serializeProject(p, new Date(), 'x'))
+    file.furniture[desk].materials.main = 'gold'
+    expect(() => parseProjectFile(JSON.stringify(file))).toThrow(/damaged \(at furniture\./)
+    file.furniture[desk].materials.main = 'white'
+    delete file.furniture[desk]
+    expect(parseProjectFile(JSON.stringify(file)).project.furniture[lamp]!.on).toBeUndefined()
   })
 
   it('saves which layers are hidden and locked', () => {

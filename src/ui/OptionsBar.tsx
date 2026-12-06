@@ -2,6 +2,8 @@ import { OPENING_TYPES, WALL_THICKNESS_PRESETS } from '../model/project'
 import type { NoteColor, OpeningKind } from '../model/types'
 import { useEditor } from '../store/editor'
 import { switchTool } from '../tools'
+import { entryOf } from '../furniture/catalogue'
+import { turnHand } from '../tools/furnitureTool'
 import { confirmRoomSize, setRoomSize } from '../tools/roomTool'
 import { DrawControls } from './DrawControls'
 import { NumberField } from './NumberField'
@@ -35,6 +37,12 @@ export function OptionsBar() {
       return (
         <Bar label="Column settings">
           <ColumnBody />
+        </Bar>
+      )
+    case 'furniture':
+      return (
+        <Bar label="Furniture">
+          <FurnitureBody />
         </Bar>
       )
     case 'dimension':
@@ -213,6 +221,33 @@ function ColumnBody() {
       <NumberField label={c.round ? 'Diameter' : 'Width'} value={c.width} onCommit={(width) => setColumn({ width })} />
       {!c.round && <NumberField label="Depth" value={c.depth} onCommit={(depth) => setColumn({ depth })} />}
       <span className="bar-hint">Tap to place. Corners and the grid snap.</span>
+    </>
+  )
+}
+
+function FurnitureBody() {
+  const hand = useEditor((s) => s.hand)
+  const setHand = useEditor((s) => s.setHand)
+  if (!hand) {
+    return <span className="bar-hint">Pick a piece in the catalogue, then tap the plan. Drag a piece to move it, or the dots on its sides to resize it.</span>
+  }
+  return (
+    <>
+      <span className="bar-placing" data-testid="placing">
+        Placing <b>{entryOf(hand.type).label}</b>
+      </span>
+      <div className="opt-group" role="group" aria-label="Turn">
+        <button type="button" className="chip" aria-label="Turn left 15°" title="Turn left 15° (Q)" onClick={() => turnHand(15)}>
+          ⟲ 15°
+        </button>
+        <button type="button" className="chip" aria-label="Turn right 15°" title="Turn right 15° (E)" onClick={() => turnHand(-15)}>
+          ⟳ 15°
+        </button>
+      </div>
+      <span className="bar-hint">Tap the plan to put it down. Near a wall it turns its back to it; small things sit on desks.</span>
+      <button type="button" className="chip" onClick={() => setHand(null)}>
+        Cancel
+      </button>
     </>
   )
 }

@@ -152,7 +152,7 @@ export async function project(page: Page): Promise<Record<string, unknown> & { u
 }
 
 /** Click a tool in the tool strip and let the layout settle. */
-export async function pickTool(page: Page, name: 'Select' | 'Wall' | 'Room' | 'Door' | 'Column' | 'Measure' | 'Note') {
+export async function pickTool(page: Page, name: 'Select' | 'Wall' | 'Room' | 'Door' | 'Column' | 'Furniture' | 'Measure' | 'Note') {
   await page.getByRole('navigation', { name: 'Tools' }).getByRole('button', { name, exact: true }).click()
   await settle(page)
 }

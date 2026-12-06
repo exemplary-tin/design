@@ -3,6 +3,7 @@ import { LAYER_NAMES } from '../model/project'
 import type { LayerId, Project } from '../model/types'
 import type { ToolId } from '../store/editor'
 import { useEditor } from '../store/editor'
+import { furnitureTool } from './furnitureTool'
 import { calibrateTool, columnTool, dimensionTool, moveImageTool, noteTool, openingTool } from './placeTools'
 import { roomTool } from './roomTool'
 import { selectTool } from './selectTool'
@@ -15,6 +16,7 @@ export const tools: Record<ToolId, Tool> = {
   room: roomTool,
   opening: openingTool,
   column: columnTool,
+  furniture: furnitureTool,
   dimension: dimensionTool,
   note: noteTool,
   calibrate: calibrateTool,
@@ -27,6 +29,7 @@ const TOOL_LAYERS: Partial<Record<ToolId, { edits: LayerId; needs?: LayerId }>> 
   room: { edits: 'walls' },
   column: { edits: 'walls' },
   opening: { edits: 'openings', needs: 'walls' },
+  furniture: { edits: 'furniture' },
   dimension: { edits: 'dimensions' },
   note: { edits: 'notes' },
   calibrate: { edits: 'image' },
