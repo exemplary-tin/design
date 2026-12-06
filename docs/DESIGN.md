@@ -149,3 +149,9 @@ D-045 · 2026-12-06 · Each piece has up to three material slots (main, frame, f
 D-046 · 2026-12-06 · Q and E turn the selected furniture or column by 15° (Shift: 90°), with buttons in the Properties panel for the iPad. Duplicate (Ctrl+D or a button) puts a copy beside the piece. — Recommended in the M2 round 1 plan (D-012 says "the selected item"); approved by the owner.
 
 D-047 · 2026-12-06 · The Furniture tool's key is P ("piece"), because F already fits the view. — Recommended in the M2 round 1 plan; approved by the owner.
+
+D-048 · 2026-12-06 · Deleting a piece of furniture also deletes what sits on it (a desk takes its monitor and laptop along), as moving, turning and copying already take them along; Undo brings them back. — The owner's choice: after Ctrl+D, deleting the copy left its monitor and laptop behind.
+
+D-049 · 2026-12-06 · Furniture snaps to a wall within about 12 screen pixels, never more than 100 mm, so zoomed in a piece can stand a little off the wall (supersedes D-040's "about 150 mm"). — The owner found the snap a bit aggressive; walls, doors and corners already snap by screen distance.
+
+D-050 · 2026-12-06 · A piece being moved keeps its angle: it goes flush against a wall only when it is square to it (back, front or side to the wall), so a chair turned 30° stays where it is put and a desk set end-on to a wall stays end-on. Pieces put down from the catalogue still turn their backs to the wall (D-040). — The owner's choice; the snap was turning pieces that had been angled on purpose.
