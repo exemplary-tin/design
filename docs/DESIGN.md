@@ -111,3 +111,7 @@ D-028 · 2026-12-06 · Tracing (D-011) imports PNG or JPG. HEIC photos and PDF f
 D-029 · 2026-12-06 · The room-name list offers English names (Living room, Bedroom, Study, Kitchen, Bathroom, Entrance, Balcony, Dressing room, Utility room); any name can be typed, in any language. — The owner's choice; matches the English interface.
 
 D-030 · 2026-12-06 · Pace for M1b: built and tried in one round. Supersedes D-017's "every step" cadence for M1b. — The owner's choice.
+
+D-031 · 2026-12-06 · No snapping to the lines in the plan image. — The owner's choice, after learning what the plan-image tools already do (Set scale with straighten, Move, Opacity, Show, Lock).
+
+D-032 · 2026-12-06 · Layers: fixed layers by kind of thing — Plan image; Walls, rooms and columns; Doors and windows; Furniture (from M2); Dimensions; Notes; Grid. Each has an eye (show or hide) and a lock (still visible, but it can't be selected or changed, and taps pass through it). One Layers panel replaces the Show menu and the Plan image panel. What is hidden and locked is saved in the project file and is not an undo step. Drawing still snaps to a locked layer but not to a hidden one. No separate one-tap switch for the plan image. — The owner's choice: work on the plan image or on the design without disturbing the other, and in M2 keep the walls safe while arranging furniture. Layers the owner makes up ("Existing", "Option A") wait for the house's design options.
