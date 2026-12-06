@@ -44,20 +44,28 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
   own file pickers and the iPad share sheet can't be driven by a test; those two paths are checked by hand.
 
 ## Layout
-- `src/model/` — data types (`types.ts`), units, ids, project defaults. Data only.
-- `src/commands/` — edits on a project: `walls.ts` (add a chain, delete, length, props), `move.ts` (slide a wall,
-  move corners), `normalize.ts` (runs after every committed edit).
-- `src/geometry/` — pure maths: `vec`, `segment`, `frames` (axis conventions), `grid`, `snap`, `offset`,
-  `walls/joins.ts` (mitred wall outlines).
-- `src/derive/` — model → geometry, cached per project version.
-- `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), tool, settings, draft, selection,
-  drag preview, file state, notices.
-- `src/io/` — `projectFile.ts` (file format, validation with valibot, migrations), `fileAccess.ts` (save in place on
-  Chrome/Edge, share sheet on iPad, download elsewhere; open), `autosave.ts` (one drawing per browser, IndexedDB).
-- `src/tools/` — plan tools (`wallTool`, `selectTool`) behind one `Tool` interface; `src/input/` — navigation maths.
-- `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (walls, preview, handles, box, snap marks),
-  `fileActions.ts` (save/open/new/restore/autosave), panels and bars.
-- `tests/e2e/` — Playwright specs and helpers. `docs/DESIGN.md` — decisions. `.github/workflows/deploy.yml` —
-  test, build and deploy to Pages.
-- Still to come (see the plan in `docs/DESIGN.md`): `furniture/`, `views/` (elevation, section, RCP, site),
-  `three/`.
+- `src/model/` — data types (`types.ts`: walls, openings, rooms, columns, dimensions, notes, plan image), units, ids,
+  defaults and presets (`project.ts`). Data only. File format version 2; version 1 files are upgraded on open.
+- `src/commands/` — edits on a project: `walls.ts`, `move.ts`, `openings.ts`, `rooms.ts` (`syncRooms`), `items.ts`
+  (columns, dimensions, notes, plan image, delete any mix), `normalize.ts` (runs after every committed edit: graph
+  clean-up, re-attach openings, match rooms).
+- `src/geometry/` — pure maths: `vec`, `segment`, `frames` (axis conventions), `grid`, `snap`, `offset`, `clip`,
+  `affine`, `shapes` (stroke clean-up), `rooms` (room shapes and areas), `graph/faces`, `walls/joins` (mitres).
+- `src/derive/` — model → geometry and drawing data, cached per project version (`plan.ts`, `drawing.ts`).
+- `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), tools and their settings, view options,
+  tool previews (`ghost`), drag preview, selection, file state, notices.
+- `src/tools/` — plan tools behind one `Tool` interface: `selectTool`, `wallTool`, `roomTool`, `placeTools` (door and
+  window, column, measure, note, set scale, move image); `common.ts` (snap targets, hit tests). `src/input/` —
+  navigation maths.
+- `src/io/` — `projectFile.ts` (format, validation, migrations), `fileAccess.ts`, `autosave.ts`, `imageImport.ts`
+  (PNG/JPG; HEIC and PDF converted).
+- `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (everything drawn), `OptionsBar`,
+  `PropertiesPanel`, `ImagePanel`, `ViewMenu`, `fileActions.ts`, bars and dialogs.
+- `tests/e2e/` — Playwright specs and helpers. `docs/DESIGN.md` — decisions. `NOTICES.md` — third-party licences
+  (texts shipped in `public/licenses/`). `.github/workflows/deploy.yml` — test, build and deploy to Pages.
+- Still to come (see the plan in `docs/DESIGN.md`): `furniture/`, `views/` (elevation, section, RCP, site), `three/`.
+
+## Working on this PC
+- Edit files with the editor tools, or Python reading and writing UTF-8. Never with Windows PowerShell's
+  `Get-Content` / `Set-Content`: they read UTF-8 files as the Korean code page and mangle non-ASCII characters.
+- In inline Python, write non-ASCII characters as escapes; the shell may hand them over in the wrong encoding.

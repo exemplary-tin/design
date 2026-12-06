@@ -6,7 +6,7 @@ comes after the 2D work. Works with a mouse, a finger or an Apple Pencil.
 
 **Try it:** https://exemplary-tin.github.io/design/
 
-Status: early setup (M0). Decisions and the milestone plan are in [`docs/DESIGN.md`](docs/DESIGN.md).
+Status: M1 (floor plan: walls, rooms, doors and windows, tracing, dimensions, notes). Decisions and the milestone plan are in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Run locally
 
@@ -20,3 +20,5 @@ npm run build    # production build into dist/
 ```
 
 Projects are saved as `.json` files on your own device or cloud folder; nothing is stored on a server.
+
+Third-party libraries and their licences: [`NOTICES.md`](NOTICES.md).
