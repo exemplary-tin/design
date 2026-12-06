@@ -69,7 +69,7 @@ export function ControlsHelp({ onClose }: Props) {
             <kbd>O</kbd> doors and windows: tap a wall · <kbd>C</kbd> column · <kbd>M</kbd> measure · <kbd>N</kbd> note
           </dd>
           <dd>Rooms are found from closed walls: tap inside one (Select) to name it</dd>
-          <dd>Trace image: import a plan picture, then Set scale with a length you know</dd>
+          <dd>Layers: import a plan picture to trace (then Set scale with a length you know); show, hide or lock each kind of thing</dd>
         </dl>
         <dl>
           <dt>Files</dt>

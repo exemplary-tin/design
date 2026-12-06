@@ -80,7 +80,7 @@ export async function openChosenFile(file: File, handle: SaveTarget) {
     // Rooms are found from the walls: an older file gets its rooms here.
     const project = produce(r.project.name ? r.project : { ...r.project, name: nameFromFileName(r.fileName) }, normalize)
     s.loadProject(project, { file: { name: r.fileName, handle: r.handle, savedAt: r.savedAt ?? Date.now() }, unsavedSince: null })
-    s.notify({ text: r.migratedFrom ? `Opened ${r.fileName} (from an earlier version: rooms were found from its walls)` : `Opened ${r.fileName}`, kind: 'info' })
+    s.notify({ text: r.migratedFrom === 1 ? `Opened ${r.fileName} (from an earlier version: rooms were found from its walls)` : `Opened ${r.fileName}`, kind: 'info' })
   } catch (e) {
     reportOpenError(e)
   }

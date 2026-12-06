@@ -1,10 +1,9 @@
 import { addWallPath } from '../commands/walls'
-import { gridLevel } from '../geometry/grid'
 import { snapPoint } from '../geometry/snap'
 import { dist } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { snapActive, useEditor } from '../store/editor'
-import { drawSnapTargets } from './common'
+import { drawSnapTargets, gridStepFor } from './common'
 import type { Tool, ToolPointer } from './types'
 
 /**
@@ -20,7 +19,7 @@ let last: ToolPointer | null = null
 function snap(e: ToolPointer) {
   const s = useEditor.getState()
   const { nodes, walls } = drawSnapTargets(s.project, s.wall.reference)
-  return snapPoint({ raw: e.plan, from: null, start: null, nodes, walls, snapOn: snapActive(s), tol: 12 / e.zoom, gridStep: gridLevel(e.zoom).minor })
+  return snapPoint({ raw: e.plan, from: null, start: null, nodes, walls, snapOn: snapActive(s), tol: 12 / e.zoom, gridStep: gridStepFor(s.project, e.zoom) })
 }
 
 /** "3400x2800", "3400 × 2800", "3.4*2.8m" → [3400, 2800] mm. */

@@ -101,7 +101,7 @@ test('a column, a dimension and notes', async ({ page, isMobile }) => {
 })
 
 test('a plan picture is imported and its scale set from two points', async ({ page }) => {
-  await page.getByRole('button', { name: 'Trace image' }).click()
+  await page.getByRole('button', { name: 'Layers' }).click()
   const choosing = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import plan image…' }).click()
   await (await choosing).setFiles({ name: 'plan.png', mimeType: 'image/png', buffer: await makePng(page) })
@@ -121,7 +121,7 @@ test('a plan picture is imported and its scale set from two points', async ({ pa
 })
 
 test('a PDF floor plan: choose the page, and it is imported as an image', async ({ page }) => {
-  await page.getByRole('button', { name: 'Trace image' }).click()
+  await page.getByRole('button', { name: 'Layers' }).click()
   const choosing = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import plan image…' }).click()
   await (await choosing).setFiles({ name: 'brochure.pdf', mimeType: 'application/pdf', buffer: makePdf(2) })

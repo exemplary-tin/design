@@ -9,9 +9,9 @@ import { PlanCanvas } from './ui/PlanCanvas'
 import { PropertiesPanel } from './ui/PropertiesPanel'
 import { ToolStrip } from './ui/ToolStrip'
 import { useShortcuts } from './ui/useShortcuts'
-import { CalibrateDialog, ImagePanel } from './ui/ImagePanel'
+import { CalibrateDialog } from './ui/PlanImageControls'
+import { LayersPanel } from './ui/LayersPanel'
 import { OptionsBar } from './ui/OptionsBar'
-import { ViewMenu } from './ui/ViewMenu'
 
 const coord = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
@@ -19,8 +19,7 @@ const coord = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function App() {
   const [cursor, setCursor] = useState<Vec2 | null>(null)
   const [help, setHelp] = useState(() => !helpWasClosed())
-  const [panel, setPanel] = useState<'image' | 'view' | null>(null)
-  const hasImage = useEditor((s) => s.project.underlay !== null)
+  const [layers, setLayers] = useState(false)
   const tool = useEditor((s) => s.tool)
   const canUndo = useEditor((s) => s.past.length > 0)
   const canRedo = useEditor((s) => s.future.length > 0)
@@ -61,14 +60,15 @@ export function App() {
             Snap {snap ? 'on' : 'off'}
           </button>
         </div>
-        <div className="bar-group">
-          <button type="button" className="bar-btn" aria-expanded={panel === 'image'} onClick={() => setPanel(panel === 'image' ? null : 'image')} title="Trace over a floor-plan picture">
-            {hasImage ? 'Plan image' : 'Trace image'}
-          </button>
-          <button type="button" className="bar-btn" aria-expanded={panel === 'view'} onClick={() => setPanel(panel === 'view' ? null : 'view')}>
-            Show
-          </button>
-        </div>
+        <button
+          type="button"
+          className="bar-btn"
+          aria-expanded={layers}
+          onClick={() => setLayers(!layers)}
+          title="Show, hide and lock the plan image, walls, doors, dimensions, notes and grid"
+        >
+          Layers
+        </button>
         <span className="bar-spacer" />
         <button
           type="button"
@@ -91,8 +91,7 @@ export function App() {
             <PlanCanvas onCursor={setCursor} />
             {tool === 'select' && <PropertiesPanel />}
             <NoticeToast />
-            {panel === 'image' && <ImagePanel onClose={() => setPanel(null)} />}
-            {panel === 'view' && <ViewMenu onClose={() => setPanel(null)} />}
+            {layers && <LayersPanel onClose={() => setLayers(false)} />}
             <CalibrateDialog />
             {help && (
               <ControlsHelp

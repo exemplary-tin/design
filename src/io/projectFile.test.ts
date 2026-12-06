@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { addWallPath } from '../commands/walls'
 import { normalize } from '../commands/normalize'
-import { createProject } from '../model/project'
-import { ProjectFileError, fileNameFor, nameFromFileName, parseProjectFile, serializeProject } from './projectFile'
+import { setLayer } from '../commands/layers'
+import { createProject, defaultView } from '../model/project'
+import { ProjectFileError, SCHEMA_VERSION, fileNameFor, nameFromFileName, parseProjectFile, serializeProject } from './projectFile'
 
 function sample() {
   const p = createProject('Study')
@@ -47,20 +48,62 @@ describe('project file', () => {
 
   it('asks for an update when a file comes from a newer app', () => {
     const file = JSON.parse(serializeProject(sample(), new Date(), 'x'))
-    file.schemaVersion = 3
+    file.schemaVersion = SCHEMA_VERSION + 1
     expect(() => parseProjectFile(JSON.stringify(file))).toThrow(/newer version/)
   })
 
-  it('upgrades a version 1 file (M1a) to version 2', () => {
+  it('upgrades a version 1 file (M1a) to the current version', () => {
     const v1 = JSON.parse(serializeProject(sample(), new Date(), 'x'))
     v1.schemaVersion = 1
-    for (const k of ['openings', 'rooms', 'columns', 'dimensions', 'notes', 'underlay']) delete v1[k]
+    for (const k of ['openings', 'rooms', 'columns', 'dimensions', 'notes', 'underlay', 'view']) delete v1[k]
     const back = parseProjectFile(JSON.stringify(v1))
     expect(back.migratedFrom).toBe(1)
-    expect(back.project.schemaVersion).toBe(2)
+    expect(back.project.schemaVersion).toBe(3)
     expect(back.project.openings).toEqual({})
     expect(back.project.underlay).toBeNull()
+    expect(back.project.view).toEqual(defaultView())
     expect(Object.keys(back.project.walls)).toHaveLength(2)
+  })
+
+  const underlay = {
+    src: 'data:image/png;base64,AAAA',
+    pxWidth: 800,
+    pxHeight: 600,
+    x: 0,
+    y: 6000,
+    mmPerPx: 10,
+    rotation: 0,
+    opacity: 0.5,
+    fileName: 'plan.png',
+  }
+
+  it('upgrades a version 2 file: the plan image show and lock move to its layer (D-032)', () => {
+    const v2 = JSON.parse(serializeProject(sample(), new Date(), 'x'))
+    v2.schemaVersion = 2
+    delete v2.view
+    v2.underlay = { ...underlay, visible: false, locked: true }
+    const back = parseProjectFile(JSON.stringify(v2))
+    expect(back.migratedFrom).toBe(2)
+    expect(back.project.schemaVersion).toBe(3)
+    expect(back.project.underlay).toEqual(underlay)
+    expect(back.project.view.layers.image).toEqual({ visible: false, locked: true })
+    expect(back.project.view.layers.walls).toEqual({ visible: true, locked: false })
+    expect(back.project.view.roomSizes).toBe(true)
+  })
+
+  it('saves which layers are hidden and locked', () => {
+    const p = sample()
+    setLayer(p, 'walls', { locked: true })
+    setLayer(p, 'grid', { visible: false })
+    p.view.outsideDims = true
+    const back = parseProjectFile(serializeProject(p, new Date(), 'x')).project
+    expect(back.view).toEqual(p.view)
+  })
+
+  it('treats a layer missing from the file as shown and unlocked', () => {
+    const file = JSON.parse(serializeProject(sample(), new Date(), 'x'))
+    delete file.view.layers.notes
+    expect(parseProjectFile(JSON.stringify(file)).project.view.layers.notes).toEqual({ visible: true, locked: false })
   })
 
   it('makes safe file names and reads names back', () => {

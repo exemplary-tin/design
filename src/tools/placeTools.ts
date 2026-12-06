@@ -1,14 +1,13 @@
 import { addColumn, addDimension, addNote, moveItems, updateUnderlay } from '../commands/items'
 import { addOpening, clampOffset } from '../commands/openings'
 import { wallGeometry } from '../derive/plan'
-import { gridLevel } from '../geometry/grid'
 import { lockedDirection, snapPoint } from '../geometry/snap'
 import { recognize, smooth } from '../geometry/shapes'
 import { dist, dot, norm, perpLeft, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { produce } from 'immer'
 import { snapActive, useEditor } from '../store/editor'
-import { drawSnapTargets, wallNear } from './common'
+import { drawSnapTargets, gridStepFor, wallNear } from './common'
 import type { Tool, ToolPointer } from './types'
 
 /** Tools that place one thing at a time: doors and windows, columns, dimensions, notes, and the plan image tools. */
@@ -28,7 +27,7 @@ function pointSnap(e: ToolPointer, from: Vec2 | null = null) {
     walls: faces.walls,
     snapOn: snapOn(),
     tol: 12 / e.zoom,
-    gridStep: gridLevel(e.zoom).minor,
+    gridStep: gridStepFor(s.project, e.zoom),
   })
 }
 

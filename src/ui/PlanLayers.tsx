@@ -53,7 +53,6 @@ export function PlanLayers({ cam, vp }: Props) {
   const draft = useEditor((s) => s.draft)
   const cursorSnap = useEditor((s) => s.cursorSnap)
   const wall = useEditor((s) => s.wall)
-  const view = useEditor((s) => s.view)
   const ghost = useEditor((s) => s.ghost)
   const openingSettings = useEditor((s) => s.opening)
   const columnSettings = useEditor((s) => s.column)
@@ -61,6 +60,14 @@ export function PlanLayers({ cam, vp }: Props) {
   const geometry = wallGeometry(project)
   const drawing = planDrawing(project)
   const seps = separatorLines(project)
+  const { view } = project
+  // Layers (D-032): what is hidden isn't drawn. Tool previews are drawn whatever the layers.
+  const shown = {
+    walls: view.layers.walls.visible,
+    openings: view.layers.openings.visible,
+    dimensions: view.layers.dimensions.visible,
+    notes: view.layers.notes.visible,
+  }
 
   // The chain being drawn, shown with its real thickness and corners.
   const chain = useMemo(() => {
@@ -82,7 +89,7 @@ export function PlanLayers({ cam, vp }: Props) {
   const toScreen = (p: Vec2) => planToScreen(p, cam, vp)
   const matrix = planToScreenMatrix(cam, vp)
   const selected = new Set(selection)
-  const notes = view.notes ? Object.values(project.notes) : []
+  const notes = shown.notes ? Object.values(project.notes) : []
   const ghostWall = ghost?.kind === 'opening' ? geometry.get(ghost.wallId) : undefined
   const ghostOpening =
     ghost?.kind === 'opening' && ghostWall
@@ -109,19 +116,33 @@ export function PlanLayers({ cam, vp }: Props) {
 
   return (
     <>
-      <g transform={matrix} data-testid="walls" data-wall-count={geometry.size + seps.length} data-room-count={drawing.rooms.length}>
-        {drawing.rooms
-          .filter((r) => selected.has(r.room.id))
-          .map((r) => (
-            <path key={r.room.id} className="room-selected" d={polygonPath(r.shape.net) + r.shape.holes.map((h) => polygonPath(h.net)).join('')} fillRule="evenodd" />
-          ))}
-        <path className="poche" d={drawing.poche} />
-        {[...geometry.values()].map((g) => (
-          <path key={g.id} className="wall" data-wall-id={g.id} d={polygonPath(g.polygon)} />
-        ))}
-        {seps.length > 0 && <path className="separator" d={seps.map((s) => `M${s.a.x} ${s.a.y}L${s.b.x} ${s.b.y}`).join('')} />}
-        <path className="opening-lines" data-testid="openings" data-count={drawing.openings.length} d={polylinePath(drawing.openings.flatMap((o) => o.lines.filter((l) => !l.dashed)))} />
-        <path className="opening-lines is-dashed" d={polylinePath(drawing.openings.flatMap((o) => o.lines.filter((l) => l.dashed)))} />
+      <g
+        transform={matrix}
+        data-testid="walls"
+        data-wall-count={geometry.size + seps.length}
+        data-room-count={drawing.rooms.length}
+        data-hidden={shown.walls ? undefined : 'true'}
+      >
+        {shown.walls && (
+          <>
+            {drawing.rooms
+              .filter((r) => selected.has(r.room.id))
+              .map((r) => (
+                <path key={r.room.id} className="room-selected" d={polygonPath(r.shape.net) + r.shape.holes.map((h) => polygonPath(h.net)).join('')} fillRule="evenodd" />
+              ))}
+            <path className="poche" d={drawing.poche} />
+            {[...geometry.values()].map((g) => (
+              <path key={g.id} className="wall" data-wall-id={g.id} d={polygonPath(g.polygon)} />
+            ))}
+            {seps.length > 0 && <path className="separator" d={seps.map((s) => `M${s.a.x} ${s.a.y}L${s.b.x} ${s.b.y}`).join('')} />}
+          </>
+        )}
+        {shown.openings && (
+          <>
+            <path className="opening-lines" data-testid="openings" data-count={drawing.openings.length} d={polylinePath(drawing.openings.flatMap((o) => o.lines.filter((l) => !l.dashed)))} />
+            <path className="opening-lines is-dashed" d={polylinePath(drawing.openings.flatMap((o) => o.lines.filter((l) => l.dashed)))} />
+          </>
+        )}
         {notes
           .filter((n) => n.kind !== 'text')
           .map((n) => (
@@ -166,7 +187,7 @@ export function PlanLayers({ cam, vp }: Props) {
         {ghost?.kind === 'stroke' && ghost.points.length > 1 && <path className={`note-stroke note-${noteColor}`} d={polylinePath([{ points: ghost.points }])} />}
       </g>
 
-      {drawing.rooms.map((r) => {
+      {(shown.walls ? drawing.rooms : []).map((r) => {
         const at = toScreen(r.shape.label)
         const area = mm2ToM2(roomArea(r, view.centreArea, drawing.columns))
         return (
@@ -177,7 +198,7 @@ export function PlanLayers({ cam, vp }: Props) {
             <text x={at.x} y={at.y + 8} textAnchor="middle" className="room-area" data-testid="room-area">
               {area.toFixed(2)} m² · {m2ToPyeong(area).toFixed(1)}평
             </text>
-            {view.roomSizes && r.size && (
+            {shown.dimensions && view.roomSizes && r.size && (
               <text x={at.x} y={at.y + 23} textAnchor="middle" className="room-size" data-testid="room-size">
                 {fmt.format(Math.round(r.size.width))} × {fmt.format(Math.round(r.size.depth))}
               </text>
@@ -185,15 +206,17 @@ export function PlanLayers({ cam, vp }: Props) {
           </g>
         )
       })}
-      {view.roomSizes &&
+      {shown.dimensions &&
+        view.roomSizes &&
         drawing.rooms.flatMap((r) =>
           r.dims.map(([a, b], i) => (
             <DimView key={`${r.room.id}:${i}`} a={a} b={b} side={perpLeft(norm(sub(b, a)))} offsetMm={0} offsetPx={14} toScreen={toScreen} className="dim dim-inside" />
           )),
         )}
-      {view.outsideDims &&
+      {shown.dimensions &&
+        view.outsideDims &&
         drawing.outside.map((d, i) => <DimView key={i} a={d.a} b={d.b} side={d.side} offsetMm={d.offset} offsetPx={14} toScreen={toScreen} className="dim dim-outside" />)}
-      {Object.values(project.dimensions).map((d) => (
+      {(shown.dimensions ? Object.values(project.dimensions) : []).map((d) => (
         <DimView
           key={d.id}
           a={d.a}

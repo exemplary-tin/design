@@ -44,23 +44,26 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
   own file pickers and the iPad share sheet can't be driven by a test; those two paths are checked by hand.
 
 ## Layout
-- `src/model/` — data types (`types.ts`: walls, openings, rooms, columns, dimensions, notes, plan image), units, ids,
-  defaults and presets (`project.ts`). Data only. File format version 2; version 1 files are upgraded on open.
+- `src/model/` — data types (`types.ts`: walls, openings, rooms, columns, dimensions, notes, plan image, layers), units,
+  ids, defaults and presets (`project.ts`). Data only. File format version 3; older files are upgraded on open.
 - `src/commands/` — edits on a project: `walls.ts`, `move.ts`, `openings.ts`, `rooms.ts` (`syncRooms`), `items.ts`
-  (columns, dimensions, notes, plan image, delete any mix), `normalize.ts` (runs after every committed edit: graph
-  clean-up, re-attach openings, match rooms).
+  (columns, dimensions, notes, plan image, delete any mix), `layers.ts` (which layer a thing is on; shown, locked),
+  `normalize.ts` (runs after every committed edit: graph clean-up, re-attach openings, match rooms).
 - `src/geometry/` — pure maths: `vec`, `segment`, `frames` (axis conventions), `grid`, `snap`, `offset`, `clip`,
   `affine`, `shapes` (stroke clean-up), `rooms` (room shapes and areas), `graph/faces`, `walls/joins` (mitres).
 - `src/derive/` — model → geometry and drawing data, cached per project version (`plan.ts`, `drawing.ts`).
-- `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), tools and their settings, view options,
-  tool previews (`ghost`), drag preview, selection, file state, notices.
+- `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), `setDisplay` for layer state and image
+  opacity (saved in the project, not undo steps, D-032), tools and their settings, tool previews (`ghost`), drag
+  preview, selection, file state, notices.
 - `src/tools/` — plan tools behind one `Tool` interface: `selectTool`, `wallTool`, `roomTool`, `placeTools` (door and
-  window, column, measure, note, set scale, move image); `common.ts` (snap targets, hit tests). `src/input/` —
-  navigation maths.
+  window, column, measure, note, set scale, move image); `common.ts` (snap targets, hit tests — both skip hidden
+  layers; hit tests skip locked ones); `index.ts` (`switchTool`, which won't enter a tool whose layer is hidden or
+  locked). `src/input/` — navigation maths.
 - `src/io/` — `projectFile.ts` (format, validation, migrations), `fileAccess.ts`, `autosave.ts`, `imageImport.ts`
   (PNG/JPG; HEIC and PDF converted).
 - `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (everything drawn), `OptionsBar`,
-  `PropertiesPanel`, `ImagePanel`, `ViewMenu`, `fileActions.ts`, bars and dialogs.
+  `PropertiesPanel`, `LayersPanel` (show/lock per layer, dimension options), `PlanImageControls` (import, set scale,
+  move, opacity), `fileActions.ts`, bars and dialogs.
 - `tests/e2e/` — Playwright specs and helpers. `docs/DESIGN.md` — decisions. `NOTICES.md` — third-party licences
   (texts shipped in `public/licenses/`). `.github/workflows/deploy.yml` — test, build and deploy to Pages.
 - Still to come (see the plan in `docs/DESIGN.md`): `furniture/`, `views/` (elevation, section, RCP, site), `three/`.

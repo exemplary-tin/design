@@ -126,14 +126,33 @@ export interface Underlay {
   /** Degrees, counter-clockwise, about the top-left corner. */
   rotation: number
   opacity: number
-  locked: boolean
-  visible: boolean
   fileName: string
+}
+
+/** The layers (D-032): fixed, one per kind of thing. Furniture joins them in M2. */
+export type LayerId = 'image' | 'walls' | 'openings' | 'dimensions' | 'notes' | 'grid'
+
+export interface LayerState {
+  /** Shown. A hidden layer can't be selected or snapped to. */
+  visible: boolean
+  /** Shown, but can't be selected or changed: taps pass through it. Drawing still snaps to it. */
+  locked: boolean
+}
+
+/** How the drawing is shown (D-032): saved with the project, but changing it is not an undo step. */
+export interface ProjectView {
+  layers: Record<LayerId, LayerState>
+  /** Dimensions layer: the inside sizes of each room (D-027). */
+  roomSizes: boolean
+  /** Dimensions layer: architect-style dimensions around the outside (D-027). */
+  outsideDims: boolean
+  /** Room labels show centre-line area instead of net area (D-016). */
+  centreArea: boolean
 }
 
 export interface Project {
   /** File format version; files are migrated forward when opened. */
-  schemaVersion: 2
+  schemaVersion: 3
   /** Stays the same across saves, so Open can tell versions of one project apart. */
   projectId: Id
   name: string
@@ -146,4 +165,5 @@ export interface Project {
   dimensions: Record<Id, Dimension>
   notes: Record<Id, Note>
   underlay: Underlay | null
+  view: ProjectView
 }

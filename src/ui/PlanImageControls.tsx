@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { calibrateUnderlay, setUnderlay, updateUnderlay } from '../commands/items'
+import { setLayer } from '../commands/layers'
 import { parseLength } from '../geometry/snap'
 import { dist } from '../geometry/vec'
 import { ImportError, importPlanImage } from '../io/imageImport'
@@ -8,9 +9,13 @@ import { useEditor } from '../store/editor'
 import { switchTool } from '../tools'
 import { visibleArea } from './viewport'
 
-/** The plan image to trace over (D-011, D-028): import, set scale, move, opacity, show, lock, remove. */
-export function ImagePanel({ onClose }: { onClose: () => void }) {
+/**
+ * The Plan image layer's controls (D-011, D-028, D-032): import, set scale, move, opacity, replace,
+ * remove. Its show and lock are the layer's own, in the row above.
+ */
+export function PlanImageControls({ onClose }: { onClose: () => void }) {
   const underlay = useEditor((s) => s.project.underlay)
+  const locked = useEditor((s) => s.project.view.layers.image.locked)
   const commit = useEditor((s) => s.commit)
   const notify = useEditor((s) => s.notify)
   const input = useRef<HTMLInputElement>(null)
@@ -39,11 +44,11 @@ export function ImagePanel({ onClose }: { onClose: () => void }) {
           mmPerPx,
           rotation: 0,
           opacity: 0.5,
-          locked: false,
-          visible: true,
           fileName: img.fileName,
         }),
       )
+      // A new picture is shown and unlocked, ready to be scaled and moved.
+      useEditor.getState().setDisplay((p) => setLayer(p, 'image', { visible: true, locked: false }))
       notify({ text: 'Plan image added. Next: Set scale, using a length you know.', kind: 'info', action: { label: 'Set scale', run: startCalibrate } })
     } catch (e) {
       notify({ text: e instanceof ImportError ? e.message : `Couldn't import the picture: ${e instanceof Error ? e.message : String(e)}`, kind: 'error' })
@@ -58,13 +63,7 @@ export function ImagePanel({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <aside className="popover image-panel" aria-label="Plan image" data-testid="image-panel">
-      <div className="popover-head">
-        <h2>Plan image</h2>
-        <button type="button" className="help-close" aria-label="Close" onClick={onClose}>
-          ×
-        </button>
-      </div>
+    <div className="layer-body">
       <input
         ref={input}
         type="file"
@@ -89,13 +88,23 @@ export function ImagePanel({ onClose }: { onClose: () => void }) {
           <p className="popover-text file-name" title={underlay.fileName}>
             {underlay.fileName}
           </p>
+          <label className="slider">
+            <span>Opacity</span>
+            <input
+              type="range"
+              min={10}
+              max={100}
+              value={Math.round(underlay.opacity * 100)}
+              onChange={(e) => useEditor.getState().setDisplay((p) => updateUnderlay(p, { opacity: Number(e.target.value) / 100 }))}
+            />
+          </label>
           <div className="panel-buttons">
-            <button type="button" disabled={underlay.locked} onClick={startCalibrate}>
+            <button type="button" disabled={locked} onClick={startCalibrate}>
               Set scale
             </button>
             <button
               type="button"
-              disabled={underlay.locked}
+              disabled={locked}
               onClick={() => {
                 switchTool('move-image')
                 onClose()
@@ -104,27 +113,11 @@ export function ImagePanel({ onClose }: { onClose: () => void }) {
               Move
             </button>
           </div>
-          <label className="slider">
-            <span>Opacity</span>
-            <input
-              type="range"
-              min={10}
-              max={100}
-              value={Math.round(underlay.opacity * 100)}
-              onChange={(e) => commit('Plan image opacity', (p) => updateUnderlay(p, { opacity: Number(e.target.value) / 100 }))}
-            />
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={underlay.visible} onChange={(e) => commit('Show plan image', (p) => updateUnderlay(p, { visible: e.target.checked }))} /> Show
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={underlay.locked} onChange={(e) => commit('Lock plan image', (p) => updateUnderlay(p, { locked: e.target.checked }))} /> Lock (no moving or rescaling)
-          </label>
           <div className="panel-buttons">
-            <button type="button" disabled={busy} onClick={() => input.current?.click()}>
+            <button type="button" disabled={busy || locked} onClick={() => input.current?.click()}>
               Replace…
             </button>
-            <button type="button" className="danger" onClick={() => commit('Remove plan image', (p) => setUnderlay(p, null))}>
+            <button type="button" className="danger" disabled={locked} onClick={() => commit('Remove plan image', (p) => setUnderlay(p, null))}>
               Remove
             </button>
           </div>
@@ -139,7 +132,7 @@ export function ImagePanel({ onClose }: { onClose: () => void }) {
           }}
         />
       )}
-    </aside>
+    </div>
   )
 }
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEditor } from '../store/editor'
 import type { ToolId } from '../store/editor'
-import { switchTool } from '../tools'
+import { switchTool, toolBlocked } from '../tools'
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
@@ -25,13 +25,21 @@ const TOOLS: { id: ToolId; label: string; key: string; icon: ReactNode }[] = [
   { id: 'note', label: 'Note', key: 'N', icon: <path d="M4 20c3-1 5-6 8-6s2 4 5 4 3-6 3-9M4 20l1-4" {...stroke} /> },
 ]
 
-/** The tools, down the left side. */
+/** The tools, down the left side. A tool whose layer is hidden or locked is greyed out (D-032). */
 export function ToolStrip() {
   const tool = useEditor((s) => s.tool)
+  const project = useEditor((s) => s.project)
   return (
     <nav className="tool-strip" aria-label="Tools">
       {TOOLS.map((t) => (
-        <button key={t.id} type="button" className="tool-btn" aria-pressed={tool === t.id} title={`${t.label} (${t.key})`} onClick={() => switchTool(t.id)}>
+        <button
+          key={t.id}
+          type="button"
+          className={toolBlocked(project, t.id) ? 'tool-btn is-blocked' : 'tool-btn'}
+          aria-pressed={tool === t.id}
+          title={`${t.label} (${t.key})${toolBlocked(project, t.id) ? ` — its layer is ${toolBlocked(project, t.id)!.reason}` : ''}`}
+          onClick={() => switchTool(t.id)}
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             {t.icon}
           </svg>

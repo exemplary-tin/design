@@ -1,12 +1,11 @@
 import { addWallPath } from '../commands/walls'
-import { gridLevel } from '../geometry/grid'
 import { parseLength, snapPoint } from '../geometry/snap'
 import type { SnapResult } from '../geometry/snap'
 import { add, dist, norm, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { snapActive, useEditor } from '../store/editor'
 import type { WallDraft } from '../store/editor'
-import { drawSnapTargets, wallOfRef } from './common'
+import { drawSnapTargets, gridStepFor, wallOfRef } from './common'
 import type { Tool, ToolPointer } from './types'
 
 /**
@@ -37,7 +36,7 @@ function snapAt(e: ToolPointer, draft: WallDraft | null): SnapResult {
     walls,
     snapOn: snapActive(s),
     tol: SNAP_PX / e.zoom,
-    gridStep: gridLevel(e.zoom).minor,
+    gridStep: gridStepFor(s.project, e.zoom),
   })
 }
 

@@ -1,6 +1,8 @@
+import { isEditable, isShown } from '../commands/layers'
 import { openingCentre } from '../commands/openings'
 import { planDrawing } from '../derive/drawing'
 import { separatorLines, wallGeometry } from '../derive/plan'
+import { gridLevel } from '../geometry/grid'
 import { inRoom } from '../geometry/rooms'
 import { closestOnSegment, pointInPolygon } from '../geometry/segment'
 import type { SnapTarget, SnapWall } from '../geometry/snap'
@@ -12,9 +14,10 @@ import type { WallReference } from '../commands/walls'
 /**
  * What drawing snaps to. Drawing along centre lines: wall corners and centre lines. Drawing along
  * inside faces (tape-measure sizes, D-016): the corners and faces of the walls, which is where a tape
- * measure starts. Room dividers count either way.
+ * measure starts. Room dividers count either way. Nothing while the walls layer is hidden (D-032).
  */
 export function drawSnapTargets(p: Project, reference: WallReference): { nodes: SnapTarget[]; walls: SnapWall[] } {
+  if (!isShown(p, 'walls')) return { nodes: [], walls: [] }
   const geometry = [...wallGeometry(p).values()]
   const seps = separatorLines(p)
   const nodes: SnapTarget[] = []
@@ -37,6 +40,11 @@ export function drawSnapTargets(p: Project, reference: WallReference): { nodes: 
   return { nodes, walls }
 }
 
+/** The grid step a first corner snaps to, or 0 (no grid) while the grid is hidden (D-032). */
+export function gridStepFor(p: Project, zoom: number): number {
+  return isShown(p, 'grid') ? gridLevel(zoom).minor : 0
+}
+
 /** The wall id a snap reference points at ("abc", "abc:3" or "abc:a"), if it is a wall. */
 export function wallOfRef(p: Project, ref: string | undefined): Id | null {
   if (!ref) return null
@@ -49,14 +57,16 @@ export type Hit =
 
 /**
  * The thing under the pointer, in order: doors and windows, columns, dimensions, notes, walls and room
- * dividers, then rooms (only when `rooms` is true: a room is picked by a tap, not by a drag).
+ * dividers, then rooms (only when `rooms` is true: a room is picked by a tap, not by a drag). Things on
+ * hidden or locked layers are passed over (D-032).
  */
-export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolean; notes: boolean }): Hit | null {
+export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolean }): Hit | null {
   const px = (n: number) => n / zoom
   const drawing = planDrawing(p)
   const geometry = wallGeometry(p)
+  const walls = isEditable(p, 'walls')
 
-  for (const o of Object.values(p.openings)) {
+  for (const o of isEditable(p, 'openings') ? Object.values(p.openings) : []) {
     const g = geometry.get(o.wallId)
     const c = openingCentre(p, o)
     if (!g || !c) continue
@@ -65,18 +75,18 @@ export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolea
     const across = rel.x * -g.dir.y + rel.y * g.dir.x
     if (Math.abs(along) <= o.width / 2 && Math.abs(across) <= Math.max(g.thickness / 2, px(10))) return { kind: 'opening', id: o.id }
   }
-  for (const c of drawing.columns) {
+  for (const c of walls ? drawing.columns : []) {
     if (pointInPolygon(at, c.outline) || c.outline.some((q, i) => closestOnSegment(at, q, c.outline[(i + 1) % c.outline.length]!).dist <= px(6))) {
       return { kind: 'column', id: c.id }
     }
   }
-  for (const d of Object.values(p.dimensions)) {
+  for (const d of isEditable(p, 'dimensions') ? Object.values(p.dimensions) : []) {
     const n = perpLeft(norm(sub(d.b, d.a)))
     const a = add(d.a, scale(n, d.offset))
     const b = add(d.b, scale(n, d.offset))
     if (closestOnSegment(at, a, b).dist <= px(8)) return { kind: 'dimension', id: d.id }
   }
-  if (opts.notes) {
+  if (isEditable(p, 'notes')) {
     for (const note of Object.values(p.notes)) {
       if (note.kind === 'text') {
         const q = note.points[0]
@@ -88,6 +98,7 @@ export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolea
       for (let i = 1; i < pts.length; i++) if (closestOnSegment(at, pts[i - 1]!, pts[i]!).dist <= px(8)) return { kind: 'note', id: note.id }
     }
   }
+  if (!walls) return null
   let best: { id: Id; d: number } | null = null
   for (const g of geometry.values()) {
     const c = closestOnSegment(at, g.a, g.b)
@@ -105,8 +116,9 @@ export function itemAt(p: Project, at: Vec2, zoom: number, opts: { rooms: boolea
   return null
 }
 
-/** The nearest solid wall to a point within `reach` mm, with the distance along it from node a. */
+/** The nearest solid wall to a point within `reach` mm, with the distance along it from node a (none while walls are hidden). */
 export function wallNear(p: Project, at: Vec2, reach: number): { id: Id; along: number; across: number } | null {
+  if (!isShown(p, 'walls')) return null
   let best: { id: Id; along: number; across: number; d: number } | null = null
   for (const g of wallGeometry(p).values()) {
     const c = closestOnSegment(at, g.a, g.b)

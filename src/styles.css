@@ -366,6 +366,12 @@ button:focus-visible {
   color: var(--sheet);
 }
 
+/* Its layer is hidden or locked: still tappable, to offer showing or unlocking it. */
+.tool-btn.is-blocked {
+  color: var(--muted);
+  opacity: 0.45;
+}
+
 /* Settings bar above the plan */
 .options-bar {
   grid-row: 1;
@@ -1139,6 +1145,98 @@ button:disabled,
 .check-hint {
   color: var(--muted);
   font-size: 12px;
+}
+
+/* Layers panel (D-032) */
+.layers-panel {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.layer-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0 8px;
+  border-top: 1px solid var(--rule);
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.layer-toggle {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.layer-toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+.layer-toggle[aria-pressed='false'] {
+  color: var(--muted);
+}
+
+.layer-lock[aria-pressed='false'] {
+  color: #b3b8bd;
+}
+
+.layer-lock[aria-pressed='false']:hover {
+  color: var(--muted);
+}
+
+.layer-lock[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.layer-toggle-gap {
+  width: 40px;
+}
+
+.layer-name {
+  flex: 1;
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.layer.is-hidden .layer-name {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.layer-state {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.layer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 48px;
+}
+
+.layer-body .check {
+  min-height: 28px;
 }
 
 .slider {

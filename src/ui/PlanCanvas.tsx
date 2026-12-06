@@ -65,7 +65,7 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
   const [vp, setVp] = useState<Viewport>({ width: 0, height: 0 })
   const [cam, setCam] = useState<Camera2D | null>(null)
   const toolId = useEditor((s) => s.tool)
-  const view = useEditor((s) => s.view)
+  const layers = useEditor((s) => s.project.view.layers)
   const underlay = useEditor((s) => (s.preview ?? s.project).underlay)
   const textAt = useEditor((s) => (s.ghost?.kind === 'text' ? s.ghost.at : null))
   const hoverKind = useEditor((s) => s.hover?.kind ?? null)
@@ -381,9 +381,9 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
       >
         {grid && cam && (
           <>
-            {underlay && underlay.visible && view.underlay && <UnderlayLayer cam={cam} vp={vp} underlay={underlay} />}
-            {view.grid && <path className="grid-minor" d={grid.minor} style={{ opacity: grid.minorAlpha }} />}
-            {view.grid && <path className="grid-major" d={grid.major} />}
+            {underlay && layers.image.visible && <UnderlayLayer cam={cam} vp={vp} underlay={underlay} />}
+            {layers.grid.visible && <path className="grid-minor" data-testid="grid" d={grid.minor} style={{ opacity: grid.minorAlpha }} />}
+            {layers.grid.visible && <path className="grid-major" d={grid.major} />}
             <path
               className="origin"
               d={`M${grid.origin.x - 8} ${grid.origin.y}h16M${grid.origin.x} ${grid.origin.y - 8}v16`}

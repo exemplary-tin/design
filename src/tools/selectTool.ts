@@ -1,10 +1,10 @@
 import { produce } from 'immer'
 import { deleteItems, moveItems } from '../commands/items'
+import { isEditable } from '../commands/layers'
 import { moveNode, moveNodes, moveWallParallel, nodesOfWalls } from '../commands/move'
 import { clampOffset } from '../commands/openings'
 import { planDrawing } from '../derive/drawing'
 import { separatorLines, wallGeometry } from '../derive/plan'
-import { gridLevel } from '../geometry/grid'
 import { pointInRect, rectFromPoints, segmentTouchesRect } from '../geometry/segment'
 import type { Rect } from '../geometry/segment'
 import { snapPoint } from '../geometry/snap'
@@ -13,7 +13,7 @@ import { dist, dot, perpLeft, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import type { Id, Project } from '../model/types'
 import { snapActive, useEditor } from '../store/editor'
-import { itemAt } from './common'
+import { gridStepFor, itemAt } from './common'
 import type { Tool, ToolPointer } from './types'
 
 /**
@@ -41,11 +41,9 @@ type Press =
 
 let press: Press | null = null
 
-const notesShown = () => useEditor.getState().view.notes
-
 /** The wall under a point (kept for callers that only care about walls). */
 export function wallAt(e: Pick<ToolPointer, 'plan' | 'zoom'>, project = useEditor.getState().project): Id | null {
-  const hit = itemAt(project, e.plan, e.zoom, { rooms: false, notes: false })
+  const hit = itemAt(project, e.plan, e.zoom, { rooms: false })
   return hit?.kind === 'wall' ? hit.id : null
 }
 
@@ -79,10 +77,15 @@ export function deleteSelection() {
   s.commit(ids.length === 1 ? 'Delete' : `Delete ${ids.length} items`, (p) => deleteItems(p, ids))
 }
 
+/** Selects everything on the layers that can be changed (shown and unlocked, D-032). */
 export function selectAll() {
   const s = useEditor.getState()
   const p = s.project
-  s.select([...Object.keys(p.walls), ...Object.keys(p.columns), ...Object.keys(p.dimensions), ...(s.view.notes ? Object.keys(p.notes) : [])])
+  s.select([
+    ...(isEditable(p, 'walls') ? [...Object.keys(p.walls), ...Object.keys(p.columns)] : []),
+    ...(isEditable(p, 'dimensions') ? Object.keys(p.dimensions) : []),
+    ...(isEditable(p, 'notes') ? Object.keys(p.notes) : []),
+  ])
 }
 
 const snapOn = () => snapActive(useEditor.getState())
@@ -103,7 +106,7 @@ function cornerTarget(e: ToolPointer, base: Project, node: Id, anchor: Vec2 | nu
     walls: walls.map((g) => ({ id: g.id, a: g.a, b: g.b })),
     snapOn: snapOn(),
     tol: SNAP_PX / e.zoom,
-    gridStep: gridLevel(e.zoom).minor,
+    gridStep: gridStepFor(base, e.zoom),
   })
 }
 
@@ -143,23 +146,25 @@ function openingMove(p: Press & { kind: 'opening' }, e: ToolPointer): ((d: Proje
   }
 }
 
-/** What a box selects: rightwards, things inside it; leftwards, things it touches. */
+/** What a box selects: rightwards, things inside it; leftwards, things it touches. Not on hidden or locked layers. */
 function inBox(p: Project, r: Rect, touching: boolean): Id[] {
   const seg = (a: Vec2, b: Vec2) => (touching ? segmentTouchesRect(a, b, r) : pointInRect(a, r) && pointInRect(b, r))
   const poly = (pts: Vec2[]) =>
     touching ? pts.some((q, i) => segmentTouchesRect(q, pts[(i + 1) % pts.length]!, r)) : pts.every((q) => pointInRect(q, r))
   const out: Id[] = []
-  for (const g of wallGeometry(p).values()) if (seg(g.a, g.b)) out.push(g.id)
-  for (const s of separatorLines(p)) if (seg(s.a, s.b)) out.push(s.id)
-  for (const c of planDrawing(p).columns) if (poly(c.outline)) out.push(c.id)
-  for (const d of Object.values(p.dimensions)) if (seg(d.a, d.b)) out.push(d.id)
-  if (notesShown()) for (const n of Object.values(p.notes)) if (n.points.length && poly(n.points)) out.push(n.id)
+  if (isEditable(p, 'walls')) {
+    for (const g of wallGeometry(p).values()) if (seg(g.a, g.b)) out.push(g.id)
+    for (const s of separatorLines(p)) if (seg(s.a, s.b)) out.push(s.id)
+    for (const c of planDrawing(p).columns) if (poly(c.outline)) out.push(c.id)
+  }
+  if (isEditable(p, 'dimensions')) for (const d of Object.values(p.dimensions)) if (seg(d.a, d.b)) out.push(d.id)
+  if (isEditable(p, 'notes')) for (const n of Object.values(p.notes)) if (n.points.length && poly(n.points)) out.push(n.id)
   return out
 }
 
 function selectRoomAt(e: ToolPointer, shift: boolean) {
   const s = useEditor.getState()
-  const hit = itemAt(s.project, e.plan, e.zoom, { rooms: true, notes: notesShown() })
+  const hit = itemAt(s.project, e.plan, e.zoom, { rooms: true })
   if (hit?.kind === 'room') s.select(shift ? [...new Set([...s.selection, hit.id])] : [hit.id])
   else if (!shift) s.select([])
 }
@@ -173,7 +178,7 @@ export const selectTool: Tool = {
       press = { kind: 'node', from: e.plan, at: e.screen, moved: false, node: handle.node, anchor: handle.anchor, base: s.project }
       return true
     }
-    const hit = itemAt(s.project, e.plan, e.zoom, { rooms: false, notes: notesShown() })
+    const hit = itemAt(s.project, e.plan, e.zoom, { rooms: false })
     if (hit?.kind === 'opening') {
       if (!e.shift) s.select([hit.id])
       press = { kind: 'opening', from: e.plan, at: e.screen, moved: false, id: hit.id, base: s.project }
@@ -248,7 +253,7 @@ export const selectTool: Tool = {
     const s = useEditor.getState()
     const handle = handleAt(e)
     if (handle) return s.setHover({ kind: 'handle', id: handle.node })
-    const hit = itemAt(s.project, e.plan, e.zoom, { rooms: false, notes: notesShown() })
+    const hit = itemAt(s.project, e.plan, e.zoom, { rooms: false })
     s.setHover(hit ? { kind: hit.kind === 'wall' ? 'wall' : 'item', id: hit.id } : null)
   },
 

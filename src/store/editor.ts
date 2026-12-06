@@ -1,6 +1,7 @@
-import { applyPatches, enablePatches, produceWithPatches } from 'immer'
+import { applyPatches, enablePatches, produce, produceWithPatches } from 'immer'
 import type { Patch } from 'immer'
 import { create } from 'zustand'
+import { isEditable, layerOf } from '../commands/layers'
 import { normalize } from '../commands/normalize'
 import type { WallReference, WallSide } from '../commands/walls'
 import type { Rect } from '../geometry/segment'
@@ -13,9 +14,10 @@ import type { Id, NoteColor, OpeningKind, Project } from '../model/types'
 enablePatches()
 
 /**
- * Editor state. The project is changed only through `commit`, which runs `normalize` and records the
- * change as an undoable step (Immer patches). Everything else here — tool, settings, the wall being
- * drawn, selection — is not part of the history.
+ * Editor state. The project is changed through `commit`, which runs `normalize` and records the
+ * change as an undoable step (Immer patches), or — for how it is shown (layers, plan image opacity,
+ * D-032) — through `setDisplay`, which is saved with the project but is not an undo step. Everything
+ * else here — tool, settings, the wall being drawn, selection — is not part of the project.
  */
 
 export type ToolId = 'select' | 'wall' | 'room' | 'opening' | 'column' | 'dimension' | 'note' | 'calibrate' | 'move-image'
@@ -46,19 +48,6 @@ export interface ColumnSettings {
 export interface NoteSettings {
   mode: 'pen' | 'arrow' | 'text'
   color: NoteColor
-}
-
-/** What the plan shows (a per-device preference, not part of the project). */
-export interface ViewSettings {
-  /** Inside sizes of each room (D-027). */
-  roomSizes: boolean
-  /** Architect-style dimensions around the outside (D-027). */
-  outsideDims: boolean
-  notes: boolean
-  underlay: boolean
-  grid: boolean
-  /** Room labels show centre-line area instead of net area (D-016). */
-  centreArea: boolean
 }
 
 /** A tool's live preview, drawn on the plan (not part of the project). */
@@ -117,7 +106,6 @@ export interface EditorState {
   opening: OpeningSettings
   column: ColumnSettings
   note: NoteSettings
-  view: ViewSettings
   ghost: Ghost | null
   /** Set-scale: the two points picked on the plan image, waiting for the real length. */
   calibration: { a: Vec2; b: Vec2 } | null
@@ -143,6 +131,8 @@ export interface EditorState {
   fitRequest: number
 
   commit(label: string, recipe: (p: Project) => void): void
+  /** Change how the drawing is shown (layers, image opacity): saved with it, not an undo step (D-032). */
+  setDisplay(recipe: (p: Project) => void): void
   undo(): void
   redo(): void
   setTool(tool: ToolId): void
@@ -152,7 +142,6 @@ export interface EditorState {
   setOpening(settings: Partial<OpeningSettings>): void
   setColumn(settings: Partial<ColumnSettings>): void
   setNote(settings: Partial<NoteSettings>): void
-  setView(settings: Partial<ViewSettings>): void
   setGhost(ghost: Ghost | null): void
   setCalibration(c: EditorState['calibration']): void
   setDraft(draft: WallDraft | null): void
@@ -169,24 +158,11 @@ export interface EditorState {
   notify(notice: Notice | null): void
 }
 
-const VIEW_KEY = 'design.view.v1'
-const DEFAULT_VIEW: ViewSettings = { roomSizes: true, outsideDims: false, notes: true, underlay: true, grid: true, centreArea: false }
-
-function loadView(): ViewSettings {
-  try {
-    const raw = localStorage.getItem(VIEW_KEY)
-    return raw ? { ...DEFAULT_VIEW, ...(JSON.parse(raw) as Partial<ViewSettings>) } : DEFAULT_VIEW
-  } catch {
-    return DEFAULT_VIEW
-  }
-}
-
-function saveView(v: ViewSettings) {
-  try {
-    localStorage.setItem(VIEW_KEY, JSON.stringify(v))
-  } catch {
-    // Storage unavailable: the choice lasts until the page is closed.
-  }
+// What the plan showed used to be remembered per device; it is saved in the project now (D-032).
+try {
+  if (typeof window !== 'undefined') window.localStorage.removeItem('design.view.v1')
+} catch {
+  // Storage unavailable: nothing to tidy up.
 }
 
 export const useEditor = create<EditorState>()((set, get) => ({
@@ -200,7 +176,6 @@ export const useEditor = create<EditorState>()((set, get) => ({
   opening: { kind: 'door', width: OPENING_TYPES.door.width, height: OPENING_TYPES.door.height, sill: OPENING_TYPES.door.sill },
   column: { round: false, width: 400, depth: 400 },
   note: { mode: 'pen', color: 'red' },
-  view: loadView(),
   ghost: null,
   calibration: null,
   draft: null,
@@ -235,6 +210,21 @@ export const useEditor = create<EditorState>()((set, get) => ({
       changedAt: now,
       unsavedSince: s.unsavedSince ?? now,
     }))
+  },
+
+  setDisplay(recipe) {
+    const s = get()
+    const project = produce(s.project, recipe)
+    if (project === s.project) return
+    const now = Date.now()
+    set({
+      project,
+      // Things on a layer just hidden or locked can't stay selected.
+      selection: s.selection.filter((id) => selectable(project, id)),
+      hover: null,
+      changedAt: now,
+      unsavedSince: s.unsavedSince ?? now,
+    })
   },
 
   undo() {
@@ -300,11 +290,6 @@ export const useEditor = create<EditorState>()((set, get) => ({
   setNote(settings) {
     set((s) => ({ note: { ...s.note, ...settings } }))
   },
-  setView(settings) {
-    const view = { ...get().view, ...settings }
-    saveView(view)
-    set({ view })
-  },
   setGhost(ghost) {
     set({ ghost })
   },
@@ -369,4 +354,10 @@ export const snapActive = (s: Pick<EditorState, 'snap' | 'snapSuspended'>) => s.
 /** Does the project still have this wall, opening, room, column, dimension or note? */
 function exists(p: Project, id: Id): boolean {
   return id in p.walls || id in p.openings || id in p.rooms || id in p.columns || id in p.dimensions || id in p.notes
+}
+
+/** Can this be selected: it exists, on a layer that is shown and unlocked (D-032)? */
+function selectable(p: Project, id: Id): boolean {
+  const layer = layerOf(p, id)
+  return layer !== null && isEditable(p, layer)
 }

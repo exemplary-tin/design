@@ -1,21 +1,24 @@
 import * as v from 'valibot'
-import type { Project } from '../model/types'
+import { LAYER_IDS, defaultView } from '../model/project'
+import type { Project, ProjectView, Underlay } from '../model/types'
 
 /**
  * The project file (D-010): plain JSON, saved by the owner into their own synced folder.
  *
- *   { "format": "design-project", "schemaVersion": 2, "savedAt": "…", "app": "<build>",
+ *   { "format": "design-project", "schemaVersion": 3, "savedAt": "…", "app": "<build>",
  *     "projectId": "…", "name": "…", "levels": […], "nodes": {…}, "walls": {…}, "openings": {…}, … }
  *
  * Files carry the schema version they were written with; `parseProjectFile` migrates older ones
  * forward, so a file saved today still opens years from now (D-003).
  *
  * Versions: 1 (M1a) — levels, nodes, walls. 2 (M1b) — adds openings, rooms, columns, dimensions,
- * notes, the plan image (underlay) and room dividers (walls with kind "separator").
+ * notes, the plan image (underlay) and room dividers (walls with kind "separator"). 3 (M1b) — adds `view`:
+ * the layers' show and lock state and the dimension options (D-032); the plan image's own show and
+ * lock move there.
  */
 export const FILE_FORMAT = 'design-project'
 export const FILE_EXTENSION = '.design.json'
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 const mm = v.pipe(v.number(), v.finite())
 const positiveMm = v.pipe(mm, v.minValue(1))
@@ -67,7 +70,7 @@ const NoteSchema = v.object({
   text: v.optional(v.string()),
   color: v.picklist(['red', 'blue', 'ink']),
 })
-const UnderlaySchema = v.object({
+const underlayFields = {
   src: v.pipe(v.string(), v.regex(/^data:image\/(png|jpeg);base64,/)),
   pxWidth: positiveMm,
   pxHeight: positiveMm,
@@ -76,9 +79,17 @@ const UnderlaySchema = v.object({
   mmPerPx: v.pipe(mm, v.minValue(1e-6)),
   rotation: mm,
   opacity: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
-  locked: v.boolean(),
-  visible: v.boolean(),
   fileName: v.string(),
+}
+const UnderlayV2Schema = v.object({ ...underlayFields, locked: v.boolean(), visible: v.boolean() })
+const UnderlaySchema = v.object(underlayFields)
+// A layer missing from a file (one added in a later milestone, such as furniture) is shown and unlocked.
+const LayerSchema = v.optional(v.object({ visible: v.boolean(), locked: v.boolean() }), { visible: true, locked: false })
+const ViewSchema = v.object({
+  layers: v.object(Object.fromEntries(LAYER_IDS.map((id) => [id, LayerSchema])) as Record<(typeof LAYER_IDS)[number], typeof LayerSchema>),
+  roomSizes: v.boolean(),
+  outsideDims: v.boolean(),
+  centreArea: v.boolean(),
 })
 
 const header = {
@@ -92,17 +103,16 @@ const header = {
 }
 
 const FileV1Schema = v.object({ ...header, schemaVersion: v.literal(1), walls: v.record(v.string(), WallV1Schema) })
-const FileV2Schema = v.object({
-  ...header,
-  schemaVersion: v.literal(2),
+const m1bFields = {
   walls: v.record(v.string(), WallSchema),
   openings: v.record(v.string(), OpeningSchema),
   rooms: v.record(v.string(), RoomSchema),
   columns: v.record(v.string(), ColumnSchema),
   dimensions: v.record(v.string(), DimensionSchema),
   notes: v.record(v.string(), NoteSchema),
-  underlay: v.nullable(UnderlaySchema),
-})
+}
+const FileV2Schema = v.object({ ...header, ...m1bFields, schemaVersion: v.literal(2), underlay: v.nullable(UnderlayV2Schema) })
+const FileV3Schema = v.object({ ...header, ...m1bFields, schemaVersion: v.literal(3), underlay: v.nullable(UnderlaySchema), view: ViewSchema })
 
 export interface SavedFile {
   project: Project
@@ -129,6 +139,7 @@ export function serializeProject(p: Project, savedAt: Date, app: string): string
     dimensions: p.dimensions,
     notes: p.notes,
     underlay: p.underlay,
+    view: p.view,
   }
   return `${JSON.stringify(file, null, 1)}\n`
 }
@@ -169,7 +180,7 @@ export function parseProjectFile(text: string): SavedFile {
     savedAtText = f.savedAt
     migratedFrom = 1
     project = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,
@@ -181,12 +192,40 @@ export function parseProjectFile(text: string): SavedFile {
       dimensions: {},
       notes: {},
       underlay: null,
+      view: defaultView(),
     }
-  } else {
+  } else if (version === 2) {
     const f = check(FileV2Schema, raw)
     savedAtText = f.savedAt
+    migratedFrom = 2
+    // The plan image's own show and lock become the Plan image layer's (D-032).
+    let underlay: Underlay | null = null
+    const view: ProjectView = defaultView()
+    if (f.underlay) {
+      const { visible, locked, ...rest } = f.underlay
+      underlay = rest
+      view.layers.image = { visible, locked }
+    }
     project = {
-      schemaVersion: 2,
+      schemaVersion: 3,
+      projectId: f.projectId,
+      name: f.name,
+      levels: f.levels,
+      nodes: f.nodes,
+      walls: f.walls,
+      openings: f.openings,
+      rooms: f.rooms,
+      columns: f.columns,
+      dimensions: f.dimensions,
+      notes: f.notes,
+      underlay,
+      view,
+    }
+  } else {
+    const f = check(FileV3Schema, raw)
+    savedAtText = f.savedAt
+    project = {
+      schemaVersion: 3,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,
@@ -198,6 +237,7 @@ export function parseProjectFile(text: string): SavedFile {
       dimensions: f.dimensions,
       notes: f.notes,
       underlay: f.underlay,
+      view: f.view,
     }
   }
 
