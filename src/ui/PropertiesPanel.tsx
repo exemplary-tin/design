@@ -323,7 +323,7 @@ function FurnitureProps({ id, project }: { id: Id; project: Project }) {
           Duplicate
         </button>
       </div>
-      <p className="props-note">Drag it to move it; near a wall it turns its back to it. Drag the dots on its sides to resize it.</p>
+      <p className="props-note">Drag it to move it: it keeps its angle, and goes flush against a wall it’s square to. Drag the dots on its sides to resize it.</p>
     </>
   )
 }

@@ -7,7 +7,7 @@ import { moveNode, moveNodes, moveWallParallel, nodesOfWalls } from '../commands
 import { clampOffset } from '../commands/openings'
 import { setLabelOffset } from '../commands/rooms'
 import { planDrawing } from '../derive/drawing'
-import { wallFaces, wallSnap } from '../furniture/place'
+import { wallFaces, wallReach, wallSnap } from '../furniture/place'
 import { footprint } from '../furniture/symbol'
 import { separatorLines, wallGeometry } from '../derive/plan'
 import { onFloor } from '../geometry/rooms'
@@ -168,12 +168,12 @@ function cornerTarget(e: ToolPointer, base: Project, node: Id, anchor: Vec2 | nu
 /** The change dragging a selection makes, as a recipe (used for the live preview and the commit). */
 function itemsMove(p: Press & { kind: 'items' }, e: ToolPointer): ((d: Project) => void) | null {
   const delta = sub(e.plan, p.from)
-  // One piece of furniture: flush against a wall it comes near, turned to it (D-040).
+  // One piece of furniture: flush against a wall it comes near and is square to; it keeps its angle (D-050).
   const piece = p.ids.length === 1 ? p.base.furniture[p.ids[0]!] : undefined
   if (piece) {
     const step = { x: roundStep(delta.x), y: roundStep(delta.y) }
     let pose = { x: piece.x + step.x, y: piece.y + step.y, rotation: piece.rotation }
-    const snapped = snapOn() ? wallSnap(wallFaces(p.base), piece, add(piece, delta)) : null
+    const snapped = snapOn() ? wallSnap(wallFaces(p.base), piece, add(piece, delta), wallReach(e.zoom), piece.rotation) : null
     if (snapped) pose = snapped
     if (pose.x === piece.x && pose.y === piece.y && pose.rotation === piece.rotation) return null
     return (d) => setPose(d, piece.id, pose)

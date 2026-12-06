@@ -54,15 +54,15 @@ test('a desk from the catalogue goes flush against the wall it is put near, turn
   await expect(page.locator('.piece-btn')).toHaveCount(3)
   await page.getByTestId('catalogue').getByRole('button', { name: 'All' }).click()
 
-  // 100 mm short of the north wall: the desk's back goes flush against it (y = 2900 − 350).
-  await place(page, 'desk', 2000, 2900 - 350 - 100, isMobile)
+  // 50 mm short of the north wall: the desk's back goes flush against it (y = 2900 − 350).
+  await place(page, 'desk', 2000, 2900 - 350 - 50, isMobile)
   const desk = await pieceOf(page, 'desk')
   expect(desk).toMatchObject({ x: 2000, y: 2550, rotation: 0, width: 1400, depth: 700 })
   expect(await selection(page)).toEqual([desk.id])
   await expect(page.getByTestId('properties')).toContainText('Straight desk')
 
   // Near the east wall a cabinet turns its back east.
-  await place(page, 'cabinet', 3900 - 225 - 80, 1200, isMobile)
+  await place(page, 'cabinet', 3900 - 225 - 40, 1200, isMobile)
   expect(await pieceOf(page, 'cabinet')).toMatchObject({ x: 3675, rotation: 270 })
   await expect(page.getByTestId('furniture')).toHaveAttribute('data-count', '2')
 })
@@ -91,6 +91,12 @@ test('Select moves a piece, Q and E turn it, and its side dot changes its width'
 
   await page.keyboard.press('q')
   expect((await pieceOf(page, 'desk')).rotation).toBe(15)
+  // Turned 15°, it keeps its angle near a wall: no snap (D-050).
+  // (Grabbed by its left end, clear of the room's label; unturned, it would snap 30 mm from here.)
+  await mouseDrag(page, [1200, 1300], [1200, 1300 + 1220])
+  expect(await pieceOf(page, 'desk')).toMatchObject({ x: 1800, y: 2900 - 350 - 30, rotation: 15 })
+  await page.keyboard.press('Control+z')
+  expect(await pieceOf(page, 'desk')).toMatchObject({ x: 1800, y: 1300, rotation: 15 })
   await page.keyboard.press('Shift+E')
   expect((await pieceOf(page, 'desk')).rotation).toBe(285)
   await page.getByTestId('piece-rotation').fill('0')
@@ -124,6 +130,15 @@ test('a monitor dropped on a desk sits on it and moves with it; in the Furniture
   if (isMobile) await fingerDrag(page, [2000, 0], [2000, 400])
   else await mouseDrag(page, [2000, 0], [2000, 400])
   expect(JSON.stringify((await project(page)).nodes)).toBe(walls)
+
+  // Deleting the desk takes the monitor along (D-048); one undo brings both back.
+  if (isMobile) await fingerTap(page, 1300, 1200)
+  else await clickPlan(page, 1300, 1200)
+  expect(await selection(page)).toEqual([desk.id])
+  await page.getByTestId('properties').getByRole('button', { name: 'Delete', exact: true }).click()
+  expect(await pieces(page)).toHaveLength(0)
+  await page.getByTitle('Undo (Ctrl+Z)').click()
+  expect(await pieces(page)).toHaveLength(2)
 })
 
 test('on the iPad: turn buttons, materials and the presentation style; all kept after a reload', async ({ page, isMobile }) => {

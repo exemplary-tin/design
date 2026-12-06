@@ -7,7 +7,7 @@ import { createProject } from '../model/project'
 import type { Project } from '../model/types'
 import { buildEntry } from './build'
 import { CATALOGUE, entryOf, searchCatalogue } from './catalogue'
-import { backTo, wallFaces, wallSnap } from './place'
+import { backTo, wallFaces, wallReach, wallSnap } from './place'
 import { footprint, pieceSymbol, topView } from './symbol'
 
 const parts = (type: string, w?: number, d?: number, h?: number, options: Record<string, string> = {}) => {
@@ -129,15 +129,15 @@ const edit = (p: Project, recipe: (d: Project) => void) =>
     normalize(d, p)
   })
 
-describe('placing against walls (D-040)', () => {
+describe('placing against walls (D-040, D-049, D-050)', () => {
   const faces = wallFaces(room())
   const desk = { width: 1400, depth: 700 }
 
-  it('turns the back to the nearest wall and sits flush, within 150 mm', () => {
+  it('turns the back to the nearest wall and sits flush, within 100 mm', () => {
     // North wall: inside face at y = 2900. A desk whose back would be 100 mm off it.
     expect(wallSnap(faces, desk, { x: 2000, y: 2900 - 350 - 100 })).toEqual({ x: 2000, y: 2550, rotation: 0 })
     // East wall (inside face x = 3900): the back turns east.
-    const east = wallSnap(faces, desk, { x: 3900 - 350 - 120, y: 1500 })!
+    const east = wallSnap(faces, desk, { x: 3900 - 350 - 80, y: 1500 })!
     expect(east.rotation).toBe(270)
     expect(east.x).toBeCloseTo(3550)
     expect(east.y).toBeCloseTo(1500)
@@ -145,7 +145,41 @@ describe('placing against walls (D-040)', () => {
     expect(wallSnap(faces, desk, { x: 2000, y: 100 + 350 + 50 })!.rotation).toBe(180)
     // Too far from every wall: nothing.
     expect(wallSnap(faces, desk, { x: 2000, y: 1500 })).toBeNull()
-    expect(wallSnap(faces, desk, { x: 2000, y: 2900 - 350 - 200 })).toBeNull()
+    expect(wallSnap(faces, desk, { x: 2000, y: 2900 - 350 - 120 })).toBeNull()
+  })
+
+  it('reaches about 12 screen pixels, never more than 100 mm', () => {
+    expect(wallReach(0.05)).toBe(100) // zoomed out: 12 px would be 240 mm
+    expect(wallReach(0.24)).toBe(50) // zoomed in
+    const near = { x: 2000, y: 2900 - 350 - 70 } // 70 mm off the wall
+    expect(wallSnap(faces, desk, near, wallReach(0.1))).not.toBeNull()
+    expect(wallSnap(faces, desk, near, wallReach(0.24))).toBeNull()
+  })
+
+  it('a piece being moved keeps its angle: it snaps only to a wall it is square to', () => {
+    // Turned 30°: no wall snaps it.
+    expect(wallSnap(faces, desk, { x: 2000, y: 2900 - 350 - 50 }, 100, 30)).toBeNull()
+    // Back to the north wall already: flush.
+    expect(wallSnap(faces, desk, { x: 2000, y: 2900 - 350 - 50 }, 100, 0)).toEqual({ x: 2000, y: 2550, rotation: 0 })
+    // Front to the north wall (180°): flush too, still facing it.
+    expect(wallSnap(faces, desk, { x: 2000, y: 2900 - 350 - 50 }, 100, 180)).toEqual({ x: 2000, y: 2550, rotation: 180 })
+    // End-on to the east wall (rotation 0): its side goes flush, it isn't turned.
+    const end = wallSnap(faces, desk, { x: 3900 - 700 - 60, y: 1500 }, 100, 0)!
+    expect(end.rotation).toBe(0)
+    expect(end.x).toBeCloseTo(3200)
+    expect(end.y).toBeCloseTo(1500)
+    // Side-on near the north wall (rotation 90: the desk's width runs north-south).
+    const side = wallSnap(faces, desk, { x: 2000, y: 2900 - 700 - 40 }, 100, 90)!
+    expect(side).toMatchObject({ x: 2000, rotation: 90 })
+    expect(side.y).toBeCloseTo(2200)
+  })
+
+  it('a piece being moved into a corner goes flush against both walls', () => {
+    // End-on to the east wall, near the north-east corner: its back (north) slides onto the north wall.
+    const snapped = wallSnap(faces, desk, { x: 3900 - 700 - 30, y: 2900 - 350 - 60 }, 100, 0)!
+    expect(snapped.rotation).toBe(0)
+    expect(snapped.x).toBeCloseTo(3200)
+    expect(snapped.y).toBeCloseTo(2550)
   })
 
   it('in a corner, also slides flush against the side wall', () => {
@@ -204,14 +238,15 @@ describe('things on things (D-040)', () => {
     expect(taller.furniture[monitor]!.elevation).toBe(760)
   })
 
-  it('moved off the desk, it drops to the floor; a deleted desk drops it too', () => {
+  it('moved off the desk, it drops to the floor; a deleted desk takes it along (D-048)', () => {
     const { p, desk, monitor } = deskWithMonitor()
     const off = edit(p, (d) => moveFurniture(d, [monitor], { x: 0, y: -1200 }))
     expect(off.furniture[monitor]!.on).toBeUndefined()
     expect(off.furniture[monitor]!.elevation).toBe(0)
     const gone = edit(p, (d) => deleteFurniture(d, [desk]))
-    expect(gone.furniture[monitor]).toMatchObject({ elevation: 0 })
-    expect(gone.furniture[monitor]!.on).toBeUndefined()
+    expect(gone.furniture).toEqual({})
+    // Deleting only the monitor leaves the desk.
+    expect(Object.keys(edit(p, (d) => deleteFurniture(d, [monitor])).furniture)).toEqual([desk])
   })
 
   it('a lift typed by hand takes it off the desk', () => {

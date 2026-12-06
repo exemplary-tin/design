@@ -8,13 +8,20 @@ import { entryOf } from './catalogue'
 import { pieceSymbol } from './symbol'
 
 /**
- * Placing furniture (D-040): within about 150 mm of a wall a piece turns its back to the wall and sits
- * flush; near a corner it also slides flush against the side wall. Small things dropped on a piece with
- * a top sit on it.
+ * Placing furniture (D-040, D-049, D-050): a piece put down near a wall turns its back to the wall and
+ * sits flush; near a corner it also slides flush against the side wall. A piece being moved keeps its
+ * angle and snaps only to a wall it is square to. Small things dropped on a piece with a top sit on it.
  */
 
-/** How close (mm) a piece's back has to come to a wall to snap flush against it. */
-export const WALL_REACH = 150
+/** How close a piece has to come to a wall to snap flush against it: about this many screen pixels… */
+export const WALL_REACH_PX = 12
+/** …but never more than this (mm), so zoomed in a piece can stand a little off the wall (D-049). */
+export const WALL_REACH = 100
+
+/** The snap reach in plan mm at a zoom (screen px per mm). */
+export function wallReach(zoom: number): number {
+  return Math.min(WALL_REACH, WALL_REACH_PX / zoom)
+}
 
 /** A wall face: the line, and the way it looks (away from the wall, into the room on that side). */
 export interface Face {
@@ -59,10 +66,17 @@ export function normalizeAngle(deg: number): number {
 /**
  * Where a piece of this size wants to be with its centre near `at`: flush against the nearest wall
  * face its back comes within `reach` of (turned to it), and flush against a corner's side wall too.
- * Null when no wall is near.
+ * With `keep` (a piece being moved, D-050) it keeps that rotation instead, and only a wall it is square
+ * to counts: its back, front or side goes flush. Null when no wall is near.
  */
-export function wallSnap(faces: readonly Face[], size: { width: number; depth: number }, at: Vec2, reach = WALL_REACH): Pose | null {
-  let best: { face: Face; along: number; u: Vec2; dev: number } | null = null
+export function wallSnap(
+  faces: readonly Face[],
+  size: { width: number; depth: number },
+  at: Vec2,
+  reach: number = WALL_REACH,
+  keep?: number,
+): Pose | null {
+  let best: { face: Face; along: number; u: Vec2; dev: number; across: number; beside: number; rotation: number } | null = null
   for (const face of faces) {
     const ab = sub(face.b, face.a)
     const L = Math.hypot(ab.x, ab.y)
@@ -71,12 +85,23 @@ export function wallSnap(faces: readonly Face[], size: { width: number; depth: n
     const rel = sub(at, face.a)
     const along = dot(rel, u)
     if (along < 0 || along > L) continue
-    const dev = Math.abs(dot(rel, face.out) - size.depth / 2)
-    if (dev <= reach && (!best || dev < best.dev)) best = { face, along, u, dev }
+    // How far the piece reaches out from its centre towards the wall, and along it.
+    let across = size.depth / 2
+    let beside = size.width / 2
+    let rotation = backTo(face.out)
+    if (keep !== undefined) {
+      const turn = normalizeAngle(keep - rotation)
+      const quarter = Math.round(turn / 90)
+      if (Math.abs(turn - quarter * 90) > 0.5) continue
+      if (quarter % 2 === 1) [across, beside] = [beside, across]
+      rotation = keep
+    }
+    const dev = Math.abs(dot(rel, face.out) - across)
+    if (dev <= reach && (!best || dev < best.dev)) best = { face, along, u, dev, across, beside, rotation }
   }
   if (!best) return null
-  const { face, u } = best
-  let centre = add(add(face.a, scale(u, best.along)), scale(face.out, size.depth / 2))
+  const { face, u, across, beside } = best
+  let centre = add(add(face.a, scale(u, best.along)), scale(face.out, across))
 
   // A corner: a face square to this one (looking along the back wall) that the piece's side comes
   // within reach of, beside the piece.
@@ -88,13 +113,13 @@ export function wallSnap(faces: readonly Face[], size: { width: number; depth: n
     if (L < 1) continue
     const rel = sub(centre, f2.a)
     const along = dot(rel, scale(ab, 1 / L))
-    if (along < -size.depth / 2 || along > L + size.depth / 2) continue
+    if (along < -across || along > L + across) continue
     const s = dot(rel, f2.out)
-    const dev = Math.abs(s - size.width / 2)
-    if (dev <= reach && (!side || dev < side.dev)) side = { move: scale(f2.out, size.width / 2 - s), dev }
+    const dev = Math.abs(s - beside)
+    if (dev <= reach && (!side || dev < side.dev)) side = { move: scale(f2.out, beside - s), dev }
   }
   if (side) centre = add(centre, side.move)
-  return { x: centre.x, y: centre.y, rotation: backTo(face.out) }
+  return { x: centre.x, y: centre.y, rotation: best.rotation }
 }
 
 /**

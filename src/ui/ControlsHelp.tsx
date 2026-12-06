@@ -76,7 +76,7 @@ export function ControlsHelp({ onClose }: Props) {
           <dd>
             <kbd>P</kbd> furniture: pick a piece in the catalogue, then tap the plan
           </dd>
-          <dd>Near a wall a piece turns its back to it and sits flush · small things sit on desks</dd>
+          <dd>Put down near a wall, a piece turns its back to it · moved, it keeps its angle and goes flush to a wall it’s square to · small things sit on desks</dd>
           <dd>
             <kbd>Q</kbd> <kbd>E</kbd> turn 15° (<kbd>Shift</kbd> 90°) · drag the side dots to resize · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate
           </dd>

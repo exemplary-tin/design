@@ -1,6 +1,6 @@
 import { addFurniture, duplicateFurniture, newPiece } from '../commands/furniture'
 import { entryOf } from '../furniture/catalogue'
-import { normalizeAngle, supportAt, wallFaces, wallSnap } from '../furniture/place'
+import { normalizeAngle, supportAt, wallFaces, wallReach, wallSnap } from '../furniture/place'
 import type { Vec2 } from '../geometry/vec'
 import type { Furniture } from '../model/types'
 import { snapActive, useEditor } from '../store/editor'
@@ -17,17 +17,18 @@ import type { Tool, ToolPointer } from './types'
 const snapOn = () => snapActive(useEditor.getState())
 const step = (v: number) => (snapOn() ? Math.round(v / 10) * 10 : Math.round(v))
 
-/** Where the plan was last pointed at, to redraw the piece after Q or E. */
+/** Where the plan was last pointed at (and the zoom then), to redraw the piece after Q or E. */
 let lastAt: Vec2 | null = null
+let lastZoom = 1
 let placing = false
 
-/** The picked piece as it would be placed with its centre near `at`. */
-export function pieceAt(at: Vec2): Furniture | null {
+/** The picked piece as it would be placed with its centre near `at`, seen at `zoom`. */
+export function pieceAt(at: Vec2, zoom: number): Furniture | null {
   const s = useEditor.getState()
   const hand = s.hand
   if (!hand) return null
   const piece: Furniture = { ...newPiece(hand.type, { x: step(at.x), y: step(at.y), rotation: hand.rotation }), id: 'ghost', levelId: s.project.levels[0]!.id }
-  const snapped = snapOn() ? wallSnap(wallFaces(s.project), piece, at) : null
+  const snapped = snapOn() ? wallSnap(wallFaces(s.project), piece, at, wallReach(zoom)) : null
   if (snapped) Object.assign(piece, { x: Math.round(snapped.x), y: Math.round(snapped.y), rotation: snapped.rotation })
   if (entryOf(hand.type).small) {
     const under = supportAt(s.project, piece, new Set())
@@ -36,9 +37,10 @@ export function pieceAt(at: Vec2): Furniture | null {
   return piece
 }
 
-function show(at: Vec2) {
+function show(at: Vec2, zoom: number) {
   lastAt = at
-  const piece = pieceAt(at)
+  lastZoom = zoom
+  const piece = pieceAt(at, zoom)
   useEditor.getState().setGhost(piece ? { kind: 'furniture', piece } : null)
 }
 
@@ -47,13 +49,13 @@ export function turnHand(deg: number) {
   const s = useEditor.getState()
   if (!s.hand) return
   s.setHand({ ...s.hand, rotation: normalizeAngle(s.hand.rotation + deg) })
-  if (lastAt) show(lastAt)
+  if (lastAt) show(lastAt, lastZoom)
 }
 
 /** Put the picked piece down at `at`: one undo step; the new piece is selected and the hand is empty. */
-function place(at: Vec2) {
+function place(at: Vec2, zoom: number) {
   const s = useEditor.getState()
-  const piece = pieceAt(at)
+  const piece = pieceAt(at, zoom)
   if (!piece) return
   const { id: _ghost, levelId: _level, ...props } = piece
   let id = ''
@@ -70,20 +72,20 @@ export const furnitureTool: Tool = {
     if (!s.hand) return selectTool.down(e)
     if (e.type === 'pen') s.notePen()
     placing = true
-    show(e.plan)
+    show(e.plan, e.zoom)
     return true
   },
   move(e) {
-    if (placing) show(e.plan)
+    if (placing) show(e.plan, e.zoom)
     else selectTool.move(e)
   },
   up(e) {
     if (!placing) return selectTool.up(e)
     placing = false
-    place(e.plan)
+    place(e.plan, e.zoom)
   },
   hover(e) {
-    if (useEditor.getState().hand) show(e.plan)
+    if (useEditor.getState().hand) show(e.plan, e.zoom)
     else selectTool.hover(e)
   },
   cancel() {

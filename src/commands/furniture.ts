@@ -216,16 +216,9 @@ export function duplicateFurniture(p: Project, ids: readonly Id[]): Id[] {
   return ids.filter((id) => p.furniture[id]).map((id) => copies.get(id)!)
 }
 
-/** Removes pieces; what sat on them drops to the floor. */
+/** Removes pieces and what sits on them (D-048), as moving, turning and copying take it along. */
 export function deleteFurniture(p: Project, ids: readonly Id[]): void {
-  const gone = new Set(ids.filter((id) => p.furniture[id]))
-  for (const id of gone) delete p.furniture[id]
-  for (const f of Object.values(p.furniture)) {
-    if (f.on && gone.has(f.on)) {
-      delete f.on
-      f.elevation = 0
-    }
-  }
+  for (const id of withChildren(p, ids)) delete p.furniture[id]
 }
 
 /**
