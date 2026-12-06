@@ -70,21 +70,30 @@ export function labelHit(at: Vec2, label: Vec2, name: string, zoom: number, tigh
   return Math.abs(at.x - label.x) <= halfWidth && at.y <= label.y + 24 / zoom && at.y >= label.y - 30 / zoom
 }
 
-/** The piece of furniture whose part (the topmost one) is under the pointer, on a layer that can be changed. */
-export function furnitureAt(p: Project, at: Vec2, zoom: number): Id | null {
-  if (!isEditable(p, 'furniture')) return null
+/**
+ * Every piece of furniture under the pointer, topmost first (D-052): those with a part right under it,
+ * then those with the edge of a thin part (a leg, a lamp's pole) near it. Only on a layer that can be
+ * changed.
+ */
+export function furnitureStackAt(p: Project, at: Vec2, zoom: number): Id[] {
+  if (!isEditable(p, 'furniture')) return []
   const parts = planDrawing(p).furniture
+  const out: Id[] = []
   for (let i = parts.length - 1; i >= 0; i--) {
     const part = parts[i]!
-    if (pointInPolygon(at, part.outline)) return part.id
+    if (!out.includes(part.id) && pointInPolygon(at, part.outline)) out.push(part.id)
   }
-  // Near the edge of a thin part (a leg, a lamp's pole).
   const reach = 5 / zoom
   for (let i = parts.length - 1; i >= 0; i--) {
-    const o = parts[i]!.outline
-    if (o.some((q, k) => closestOnSegment(at, q, o[(k + 1) % o.length]!).dist <= reach)) return parts[i]!.id
+    const { id, outline: o } = parts[i]!
+    if (!out.includes(id) && o.some((q, k) => closestOnSegment(at, q, o[(k + 1) % o.length]!).dist <= reach)) out.push(id)
   }
-  return null
+  return out
+}
+
+/** The piece of furniture whose part (the topmost one) is under the pointer, on a layer that can be changed. */
+export function furnitureAt(p: Project, at: Vec2, zoom: number): Id | null {
+  return furnitureStackAt(p, at, zoom)[0] ?? null
 }
 
 /**

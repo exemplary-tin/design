@@ -58,15 +58,28 @@ export function withChildren(p: Project, ids: readonly Id[]): Id[] {
   return [...out]
 }
 
+/** Before a move: the piece with a top over each small piece standing on the floor (or lifted by hand). */
+function topsOver(p: Project, ids: readonly Id[]): Map<Id, Id | null> {
+  const out = new Map<Id, Id | null>()
+  for (const id of ids) {
+    const f = p.furniture[id]
+    if (f && !f.on && entryOf(f.type).small) out.set(id, supportAt(p, f, new Set([id]))?.id ?? null)
+  }
+  return out
+}
+
 /**
  * Small pieces (D-040) find what they sit on now: the topmost piece with a top under their centre, or
- * the floor if they were sitting on something and aren't any more.
+ * the floor if they were sitting on something and aren't any more. With `before` (from `topsOver`), a
+ * piece standing under a desk stays at its height while it moves about under that same desk; it goes on
+ * top only when it comes onto a piece from outside it (D-051).
  */
-export function settle(p: Project, ids: readonly Id[]): void {
+export function settle(p: Project, ids: readonly Id[], before?: ReadonlyMap<Id, Id | null>): void {
   for (const id of ids) {
     const f = p.furniture[id]
     if (!f || !entryOf(f.type).small) continue
     const under = supportAt(p, f, new Set([id]))
+    if (!f.on && under && before?.get(id) === under.id) continue
     if (under) {
       f.on = under.id
       f.elevation = under.elevation + under.height
@@ -80,19 +93,22 @@ export function settle(p: Project, ids: readonly Id[]): void {
 /** Moves pieces (and what sits on them) by `delta`; small pieces moved without their support find a new one. */
 export function moveFurniture(p: Project, ids: readonly Id[], delta: Vec2): void {
   const moved = withChildren(p, ids)
+  const set = new Set(moved)
+  const loose = moved.filter((id) => !set.has(p.furniture[id]!.on ?? ''))
+  const before = topsOver(p, loose)
   for (const id of moved) {
     const f = p.furniture[id]!
     f.x += delta.x
     f.y += delta.y
   }
-  const set = new Set(moved)
-  settle(p, moved.filter((id) => !set.has(p.furniture[id]!.on ?? '')))
+  settle(p, loose, before)
 }
 
 /** Puts a piece at a new place and rotation; what sits on it moves and turns with it. */
 export function setPose(p: Project, id: Id, pose: { x: number; y: number; rotation: number }): void {
   const f = p.furniture[id]
   if (!f) return
+  const before = topsOver(p, [id])
   const turn = pose.rotation - f.rotation
   const from = { x: f.x, y: f.y }
   for (const cid of withChildren(p, [id])) {
@@ -107,7 +123,7 @@ export function setPose(p: Project, id: Id, pose: { x: number; y: number; rotati
   f.x = pose.x
   f.y = pose.y
   f.rotation = normalizeAngle(pose.rotation)
-  if (!f.on) settle(p, [id])
+  settle(p, [id], before)
 }
 
 /**
@@ -120,6 +136,7 @@ export function turnItems(p: Project, ids: readonly Id[], deg: number): void {
   const roots = pieces.filter((id) => !pieces.includes(p.furniture[id]!.on ?? ''))
   const centres: Vec2[] = [...roots.map((id) => p.furniture[id]!), ...columns.map((id) => p.columns[id]!)]
   if (centres.length === 0) return
+  const before = topsOver(p, roots)
   const xs = centres.map((c) => c.x)
   const ys = centres.map((c) => c.y)
   const about = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
@@ -137,6 +154,7 @@ export function turnItems(p: Project, ids: readonly Id[], deg: number): void {
     c.y = Math.round(at.y)
     c.rotation = normalizeAngle(c.rotation + deg)
   }
+  settle(p, roots, before)
 }
 
 export type Side = 'left' | 'right' | 'front' | 'back'
@@ -194,6 +212,9 @@ export function duplicateFurniture(p: Project, ids: readonly Id[]): Id[] {
   }
   const copies = new Map<Id, Id>()
   for (const id of all) copies.set(id, newId())
+  // A copy of a tower standing under a desk stands under that desk (or its copy) too (D-051).
+  const before = new Map<Id, Id | null>()
+  for (const [id, top] of topsOver(p, all)) before.set(copies.get(id)!, top === null ? null : (copies.get(top) ?? top))
   for (const id of all) {
     const f = p.furniture[id]!
     const copy: Furniture = {
@@ -212,7 +233,7 @@ export function duplicateFurniture(p: Project, ids: readonly Id[]): Id[] {
     p.furniture[copy.id] = copy
   }
   const made = [...copies.values()]
-  settle(p, made.filter((id) => !p.furniture[id]!.on))
+  settle(p, made.filter((id) => !p.furniture[id]!.on), before)
   return ids.filter((id) => p.furniture[id]).map((id) => copies.get(id)!)
 }
 

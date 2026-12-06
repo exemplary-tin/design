@@ -80,6 +80,7 @@ export function ControlsHelp({ onClose }: Props) {
           <dd>
             <kbd>Q</kbd> <kbd>E</kbd> turn 15° (<kbd>Shift</kbd> 90°) · drag the side dots to resize · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate
           </dd>
+          <dd>Tap a selected piece again to pick the one under it · Lift 0 stands a small thing on the floor</dd>
           <dd>Layers: Drawing or Presentation style</dd>
         </dl>
         <dl>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { resizeFurniture, setPose, updateFurniture } from '../commands/furniture'
 import { kindOf, updateColumn, updateNote } from '../commands/items'
 import { clampOffset, setOpeningKind, updateOpening } from '../commands/openings'
@@ -39,7 +39,8 @@ export function PropertiesPanel() {
   const deletable = items.filter((id) => kindOf(project, id) !== 'room').length
   return (
     <aside className="props" aria-label="Properties" data-testid="properties">
-      {body}
+      {/* Fresh fields for each selection, so none shows the last thing's values even for a moment. */}
+      <Fragment key={items.join(' ')}>{body}</Fragment>
       {deletable > 0 && (
         <button type="button" className="danger" onClick={deleteSelection}>
           {deletable === 1 ? 'Delete' : `Delete ${deletable} items`}

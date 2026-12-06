@@ -11,7 +11,7 @@ import { wallFaces, wallReach, wallSnap } from '../furniture/place'
 import { footprint } from '../furniture/symbol'
 import { separatorLines, wallGeometry } from '../derive/plan'
 import { onFloor } from '../geometry/rooms'
-import { pointInRect, rectFromPoints, segmentTouchesRect } from '../geometry/segment'
+import { pointInPolygon, pointInRect, rectFromPoints, segmentTouchesRect } from '../geometry/segment'
 import type { Rect } from '../geometry/segment'
 import { snapPoint } from '../geometry/snap'
 import type { SnapResult } from '../geometry/snap'
@@ -19,7 +19,7 @@ import { add, dist, dot, norm, perpLeft, rotate, scale, sub } from '../geometry/
 import type { Vec2 } from '../geometry/vec'
 import type { Furniture, Id, Project } from '../model/types'
 import { snapActive, useEditor } from '../store/editor'
-import { gridStepFor, itemAt } from './common'
+import { furnitureStackAt, gridStepFor, itemAt } from './common'
 import type { Tool, ToolPointer } from './types'
 
 /**
@@ -31,7 +31,9 @@ import type { Tool, ToolPointer } from './types'
  *  - on a room label: select the room and drag the label (D-037; a finger drags it too);
  *  - on a column, piece of furniture, dimension, note or wall: select it (Shift: add or remove) and drag
  *    — one wall slides sideways keeping its angles (D-023), one piece of furniture snaps flush against
- *    walls (D-040), anything else moves; a selection of several moves together;
+ *    walls (D-040), anything else moves; a selection of several moves together. Tapping the one selected
+ *    piece again picks the next piece under that spot, and a selected piece hidden under another is
+ *    the one a press there grabs (D-052);
  *  - on empty paper (or inside a room) with a mouse or Pencil: a selection box — rightwards it selects
  *    what lies inside, leftwards what it touches. A tap there selects the room under it.
  *    A finger on empty paper moves the view; a finger tap selects the room or clears the selection.
@@ -46,7 +48,7 @@ const STEP = 10
 
 type Press =
   | { kind: 'box'; from: Vec2; at: Vec2; moved: boolean; shift: boolean; zoom: number }
-  | { kind: 'items'; from: Vec2; at: Vec2; moved: boolean; ids: Id[]; base: Project; wasSelected: boolean; hit: Id; shift: boolean }
+  | { kind: 'items'; from: Vec2; at: Vec2; moved: boolean; ids: Id[]; base: Project; wasSelected: boolean; hit: Id; shift: boolean; stack: Id[] }
   | { kind: 'opening'; from: Vec2; at: Vec2; moved: boolean; id: Id; base: Project }
   | { kind: 'label'; from: Vec2; at: Vec2; moved: boolean; id: Id; base: Project; last: Vec2 }
   | { kind: 'node'; from: Vec2; at: Vec2; moved: boolean; node: Id; anchor: Vec2 | null; base: Project }
@@ -86,11 +88,14 @@ export function resizable(p: Project, selection: readonly Id[]): Furniture | nul
   return p.furniture[selection[0]!] ?? null
 }
 
-/** A side handle of the selected piece under the pointer. */
+/**
+ * A side handle of the selected piece under the pointer. Never on the piece itself: there a press
+ * moves it (a finger's reach would otherwise cover all of a small piece, like a computer tower).
+ */
 function sideAt(e: ToolPointer): { id: Id; side: Side } | null {
   const { project, selection } = useEditor.getState()
   const f = resizable(project, selection)
-  if (!f) return null
+  if (!f || pointInPolygon(e.plan, footprint(f))) return null
   const reach = HANDLE_PX[e.type] / e.zoom
   let best: { side: Side; d: number } | null = null
   for (const h of sideHandles(f, e.zoom)) {
@@ -306,7 +311,14 @@ export const selectTool: Tool = {
       press = { kind: 'node', from: e.plan, at: e.screen, moved: false, node: handle.node, anchor: handle.anchor, base: s.project }
       return true
     }
-    const hit = itemAt(s.project, e.plan, e.zoom, { rooms: false, only: only() })
+    let hit = itemAt(s.project, e.plan, e.zoom, { rooms: false, only: only() })
+    // A selected piece hidden under another (a tower under a desk) is the one a press there grabs (D-052).
+    let stack: Id[] = []
+    if (hit?.kind === 'furniture') {
+      stack = furnitureStackAt(s.project, e.plan, e.zoom)
+      const chosen = stack.find((id) => s.selection.includes(id))
+      if (chosen) hit = { kind: 'furniture', id: chosen }
+    }
     if (hit?.kind === 'label') {
       s.select([hit.id])
       const offset = s.project.rooms[hit.id]?.labelOffset ?? { x: 0, y: 0 }
@@ -324,7 +336,7 @@ export const selectTool: Tool = {
       if (e.shift) ids = wasSelected ? ids : [...ids, hit.id]
       else if (!wasSelected) ids = [hit.id]
       s.select(ids)
-      press = { kind: 'items', from: e.plan, at: e.screen, moved: false, ids, base: s.project, wasSelected, hit: hit.id, shift: e.shift }
+      press = { kind: 'items', from: e.plan, at: e.screen, moved: false, ids, base: s.project, wasSelected, hit: hit.id, shift: e.shift, stack }
       return true
     }
     if (e.type === 'touch') return false // a finger on empty paper moves the view (a tap selects the room: see tap)
@@ -373,6 +385,11 @@ export const selectTool: Tool = {
       if (!p.moved) {
         // A Shift-click on an already selected item takes it out of the selection.
         if (p.shift && p.wasSelected) s.select(s.selection.filter((id) => id !== p.hit))
+        // Tapping the one selected piece again picks the next piece under that spot (D-052).
+        else if (!p.shift && p.wasSelected && p.ids.length === 1 && p.stack.length > 1) {
+          const k = p.stack.indexOf(p.hit)
+          s.select([p.stack[(k + 1) % p.stack.length]!])
+        }
         s.setPreview(null)
         return
       }

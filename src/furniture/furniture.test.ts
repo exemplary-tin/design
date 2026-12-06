@@ -4,6 +4,7 @@ import { addFurniture, deleteFurniture, duplicateFurniture, moveFurniture, newPi
 import { normalize } from '../commands/normalize'
 import { addWallPath } from '../commands/walls'
 import { createProject } from '../model/project'
+import { furnitureStackAt } from '../tools/common'
 import type { Project } from '../model/types'
 import { buildEntry } from './build'
 import { CATALOGUE, entryOf, searchCatalogue } from './catalogue'
@@ -268,6 +269,61 @@ describe('things on things (D-040)', () => {
     const copiedMonitor = Object.values(after.furniture).find((f) => f.on === copy.id)!
     expect(copiedMonitor.type).toBe('monitor')
     expect(copiedMonitor.id).not.toBe(monitor)
+  })
+
+  it('a monitor dragged off the desk on its own drops to the floor', () => {
+    const { p, monitor } = deskWithMonitor()
+    const off = edit(p, (d) => setPose(d, monitor, { x: 2000, y: 600, rotation: 0 }))
+    expect(off.furniture[monitor]!.on).toBeUndefined()
+    expect(off.furniture[monitor]!.elevation).toBe(0)
+  })
+
+  function towerUnderDesk() {
+    let p = room()
+    let desk = ''
+    let tower = ''
+    p = edit(p, (d) => {
+      desk = addFurniture(d, newPiece('desk', { x: 2000, y: 1500, rotation: 0 }))
+    })
+    p = edit(p, (d) => {
+      tower = addFurniture(d, newPiece('tower', { x: 2400, y: 1500, rotation: 0 }))
+    })
+    expect(p.furniture[tower]!.on).toBe(desk) // dropped over the desk, it goes on top
+    p = edit(p, (d) => updateFurniture(d, tower, { elevation: 0 }))
+    return { p, desk, tower }
+  }
+  const onFloor = (p: Project, id: string) => p.furniture[id]!.on === undefined && p.furniture[id]!.elevation === 0
+
+  it('a tower set under a desk (Lift 0) stays under it while moved about there (D-051)', () => {
+    const { p, desk, tower } = towerUnderDesk()
+    expect(onFloor(p, tower)).toBe(true)
+    expect(onFloor(edit(p, (d) => moveFurniture(d, [tower], { x: -300, y: 100 })), tower)).toBe(true)
+    expect(onFloor(edit(p, (d) => setPose(d, tower, { x: 1800, y: 1400, rotation: 0 })), tower)).toBe(true)
+    expect(onFloor(edit(p, (d) => turnItems(d, [tower], 90)), tower)).toBe(true)
+    // Moved together with the desk, it stays under it.
+    const both = edit(p, (d) => moveFurniture(d, [desk, tower], { x: -500, y: 0 }))
+    expect(onFloor(both, tower)).toBe(true)
+    expect(both.furniture[tower]!.x).toBe(1900)
+    // Copied together with the desk, the copy stands under the copied desk.
+    let copies: string[] = []
+    const copied = edit(p, (d) => {
+      copies = duplicateFurniture(d, [desk, tower])
+    })
+    expect(onFloor(copied, copies[1]!)).toBe(true)
+  })
+
+  it('moved out from under the desk and then onto it, a tower sits on top again (D-051)', () => {
+    const { p, desk, tower } = towerUnderDesk()
+    const out = edit(p, (d) => moveFurniture(d, [tower], { x: 0, y: -1000 }))
+    expect(onFloor(out, tower)).toBe(true)
+    const back = edit(out, (d) => setPose(d, tower, { x: 2400, y: 1500, rotation: 0 }))
+    expect(back.furniture[tower]).toMatchObject({ on: desk, elevation: 740 })
+  })
+
+  it('lists every piece under a point, topmost first (D-052)', () => {
+    const { p, desk, tower } = towerUnderDesk()
+    expect(furnitureStackAt(p, { x: 2400, y: 1500 }, 0.1)).toEqual([desk, tower])
+    expect(furnitureStackAt(p, { x: 1600, y: 1500 }, 0.1)).toEqual([desk])
   })
 })
 

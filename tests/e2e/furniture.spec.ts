@@ -141,6 +141,39 @@ test('a monitor dropped on a desk sits on it and moves with it; in the Furniture
   expect(await pieces(page)).toHaveLength(2)
 })
 
+test('a tower set under a desk stays there; tapping again picks it from under the desk top', async ({ page, isMobile }) => {
+  await drawRoomOn(page, isMobile)
+  await pickTool(page, 'Furniture')
+  await place(page, 'desk', 2600, 2300, isMobile)
+  const desk = await pieceOf(page, 'desk')
+  await place(page, 'tower', 3000, 2300, isMobile)
+  expect(await pieceOf(page, 'tower')).toMatchObject({ on: desk.id, elevation: 740 })
+  // Lift 0: it stands on the floor under the desk.
+  await page.getByTestId('piece-lift').fill('0')
+  await page.getByTestId('piece-lift').press('Enter')
+  const tower = await pieceOf(page, 'tower')
+  expect(tower).toMatchObject({ elevation: 0 })
+  expect(tower.on).toBeUndefined()
+
+  const tap = (x: number, y: number) => (isMobile ? fingerTap(page, x, y) : clickPlan(page, x, y))
+  const drag = (a: [number, number], b: [number, number]) => (isMobile ? fingerDrag(page, a, b) : mouseDrag(page, a, b))
+  // Tapping the spot cycles: the desk on top, then the tower under it, then the desk again (D-052).
+  await tap(3000, 2300)
+  expect(await selection(page)).toEqual([desk.id])
+  await tap(3000, 2300)
+  expect(await selection(page)).toEqual([tower.id])
+
+  // The selected tower is what a drag there moves; under the desk it stays on the floor (D-051).
+  await drag([3000, 2300], [2900, 2300])
+  expect(await pieceOf(page, 'tower')).toMatchObject({ x: 2900, y: 2300, elevation: 0 })
+  expect(await pieceOf(page, 'desk')).toMatchObject({ x: 2600, y: 2300 })
+  // Out from under the desk, then onto it: on top again.
+  await drag([2900, 2300], [2900, 1700])
+  expect(await pieceOf(page, 'tower')).toMatchObject({ y: 1700, elevation: 0 })
+  await drag([2900, 1700], [2900, 2300])
+  expect(await pieceOf(page, 'tower')).toMatchObject({ y: 2300, on: desk.id, elevation: 740 })
+})
+
 test('on the iPad: turn buttons, materials and the presentation style; all kept after a reload', async ({ page, isMobile }) => {
   await drawRoomOn(page, isMobile)
   await pickTool(page, 'Furniture')
