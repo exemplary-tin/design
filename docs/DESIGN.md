@@ -139,3 +139,13 @@ D-040 · 2026-12-06 · Placing furniture: a piece dragged within about 150 mm of
 D-041 · 2026-12-06 · Materials in M2 are a short list (light wood, dark wood, white, black, metal, a few fabric colours) that tints the presentation view (D-013); M4 turns them into real textures. — The owner's choice.
 
 D-042 · 2026-12-06 · Pace: room labels first (a small M1b addition), tried together with the layers; then M2 in two rounds — (1) the catalogue panel, the starter pieces, placing, snapping, moving, turning, resizing and materials; (2) sketching (15° angles, arcs, the matches card, custom pieces). Each is tried by the owner before the next starts. — The owner's choice; round 1 gives real pieces to arrange quickly and round 2 builds on them.
+
+D-043 · 2026-12-06 · The Furniture tool (key P) opens the catalogue panel on the left (categories and a name search). Tap a piece, then tap the plan to place one; the new piece is selected. While nothing is picked, the tool selects, moves, turns and resizes furniture only, so walls can't be grabbed by accident; the Select tool can do the same. — Recommended in the M2 round 1 plan; approved by the owner.
+
+D-044 · 2026-12-06 · Furniture is drawn in plan as a true top view of its parts: higher parts cover lower ones (a chair tucked under a desk disappears under the top; its back above the desk shows). A piece lifted entirely above the 1.2 m cut plane (a wall shelf) is dashed, like a high window. — Recommended in the M2 round 1 plan; approved by the owner.
+
+D-045 · 2026-12-06 · Each piece has up to three material slots (main, frame, fabric), labelled per piece (e.g. a desk's top and legs). The Drawing / Presentation switch (D-013) sits at the top of the Layers panel and is saved with the drawing. — Recommended in the M2 round 1 plan; approved by the owner.
+
+D-046 · 2026-12-06 · Q and E turn the selected furniture or column by 15° (Shift: 90°), with buttons in the Properties panel for the iPad. Duplicate (Ctrl+D or a button) puts a copy beside the piece. — Recommended in the M2 round 1 plan (D-012 says "the selected item"); approved by the owner.
+
+D-047 · 2026-12-06 · The Furniture tool's key is P ("piece"), because F already fits the view. — Recommended in the M2 round 1 plan; approved by the owner.
