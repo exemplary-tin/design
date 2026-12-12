@@ -53,8 +53,8 @@ Facts, not decisions.
 
 - **M3, elevations and sections (next, D-063).** Being talked through (D-001). Settled: which elevations and
   sections exist and how they are picked (D-064 to D-069); the pane and how far an elevation looks (D-070 to D-073);
-  what is drawn, line weights, ceiling and floor (D-074 to D-078). Still to settle: dimensions on elevations;
-  working in an elevation; Drawing or Presentation style; the pace of the rounds.
+  what is drawn, line weights, ceiling and floor (D-074 to D-078); dimensions, working in an elevation and style
+  (D-079 to D-083). Still to settle: furniture cut by a section line; the pace of the rounds.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
@@ -228,3 +228,13 @@ D-076 · 2026-12-12 · Furniture in elevations and sections is drawn from its pa
 D-077 · 2026-12-12 · The plan's layers (D-032) apply to elevations and sections: a hidden layer isn't drawn there (hiding Furniture leaves the bare walls with their doors and windows) and a locked one can't be picked there. The plan image, notes and grid belong to the plan and never appear in them. — Recommended in the M3 conversation; agreed by the owner.
 
 D-078 · 2026-12-12 · Ceiling and floor: an elevation or section draws the floor at 0 and the ceiling at the height of the room's tallest wall, both as heavy lines (a half-height wall shows its top as a line partway up); nothing above the ceiling or below the floor. A ceiling height per room and dropped ceilings (우물천장) come with the ceiling plan (M5); slabs with the house's floors (D-003). — Recommended in the M3 conversation; agreed by the owner. The model knows wall heights but not slab thickness or the space above the ceiling, and a made-up slab would look like a fact.
+
+D-079 · 2026-12-12 · Automatic dimensions on an elevation: along the bottom, the wall's inside width with a chain from corner to each door and window to corner above it (750 | 1500 | 750 for a centred 1500 window on a 3000 wall); up one side, one chain through every height that matters on that wall (floor, each sill and head, ceiling: 900 | 1200 | 300). They follow the Dimensions layer's show switch. — Recommended in the M3 conversation; agreed by the owner. One chain at the side stays readable where one beside every opening would clutter; where the window is decides where the desk can go.
+
+D-080 · 2026-12-12 · Furniture heights on elevations: a switch in the Layers panel beside "Room sizes" and "Outside dimensions", off by default; when on, each piece has a small dimension to its top (the desk's 740), and a lifted piece to its underside too (a wall shelf). No dimensions drawn by hand in elevations in M3; a measuring tape pulled between two points, not saved, can come later if missed. — Recommended in the M3 conversation; agreed by the owner. With every piece labelled one wall gets crowded; a hand-drawn dimension would have to hang on a wall that can move or split.
+
+D-081 · 2026-12-12 · Selection works both ways between plan and elevation: tapping a piece, door or window in an elevation selects it in both, highlighted in both, and opens the Properties panel (type the shelf's lift or the window's sill and watch it move); selecting in the plan highlights it in the elevation. Tapping the same spot again picks the next thing behind it, as in the plan (D-052); tapping the wall or empty space clears the selection. Delete, Q/E, Ctrl+D and Undo act on the selection wherever it was made. — Recommended in the M3 conversation; agreed by the owner.
+
+D-082 · 2026-12-12 · Drawing walls, placing pieces from the catalogue and moving things by dragging stay in the plan in M3. Dragging in an elevation (sliding a piece along the wall, lifting a shelf, raising a sill) is decided after round 1 has been used; typing in Properties covers it until then. — Recommended in the M3 conversation; agreed by the owner. What the owner actually reaches for in an elevation decides which drags are worth building.
+
+D-083 · 2026-12-12 · Elevations and sections follow the plan's Drawing / Presentation switch (D-013, D-045): in Presentation furniture parts are filled with their material colours and glass is pale blue; the rest is as in Drawing. No cast shadows in M3 (they need the sun direction that comes with M4); wall colours and finishes come with M4's materials. — Recommended in the M3 conversation; agreed by the owner.
