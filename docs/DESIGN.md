@@ -51,8 +51,9 @@ Facts, not decisions.
 
 ## Open questions
 
-- **M3, elevations and sections (next, D-063).** Talked through on 2026-12-12 (D-064 to D-085). Next: the round 1
-  build plan (elevations, D-085), approved by the owner before any code, then built in a new session.
+- **M3, elevations and sections (next, D-063).** Talked through on 2026-12-12 (D-064 to D-085). The round 1 build
+  plan (interior elevations beside the plan, D-085) was approved the same day, with D-086 to D-094; it is kept on
+  the build PC and is built in a new session, then tried by the owner before round 2.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
@@ -240,3 +241,21 @@ D-083 · 2026-12-12 · Elevations and sections follow the plan's Drawing / Prese
 D-084 · 2026-12-12 · Furniture a section line cuts through: what lies on the viewer's side of the line isn't drawn; where the line passes through a part, its cut face has a heavy outline and a white fill (its material colour in Presentation), never black, which means wall; the rest of the piece beyond the line is drawn as usual. A section through the desk shows its top as a thin 25 × 700 mm band at 740 high. — Recommended in the M3 conversation; agreed by the owner. Drawing pieces whole would leave half a desk standing in front of the cut.
 
 D-085 · 2026-12-12 · Pace for M3: two rounds, each tried on a computer and the iPad before the next (D-017). Round 1, elevations: the drawing engine, automatic interior elevations (D-064 to D-066, D-072, D-073), doors, windows and furniture with the three line weights, ceiling and floor (D-074 to D-078), the pane (D-070, D-071), the wall in view highlighted on the plan (D-065), selection both ways (D-081), layers (D-077) and Presentation colours (D-083); no change of file format. Round 2, sections and dimensions: the Section tool and lines (D-067 to D-069, file format 6), cut furniture (D-084), automatic dimensions and furniture heights (D-079, D-080), fixes from round 1, and whether to drag in an elevation (D-082). — Recommended in the M3 conversation; agreed by the owner. Round 1 proves the drawings are right before dimensions are put on them; until then the Properties panel shows exact numbers.
+
+D-086 · 2026-12-12 · A direction gets its own elevation only when the room's faces looking that way add up to at least 300 mm; shorter slivers left by the plan's corner clean-up still show in the other elevations. Refines D-064. — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-087 · 2026-12-12 · Elevation titles use the eight compass names ("Study · north-east wall") when the wall faces within 1° of one, otherwise its bearing ("Study · wall at 30°"); a room with no name is "Room". — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-088 · 2026-12-12 · The elevation pane opens on the selected room, else the room last shown on that device, else the largest room; with no rooms it says "Draw a room to see its elevations". Changing room keeps the direction when the new room has it. — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-089 · 2026-12-12 · In an elevation a piece sitting on another (a monitor on the desk) shows whenever the piece under it shows; columns in the room are drawn like furniture, floor to ceiling, with medium lines. — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-090 · 2026-12-12 · In the elevation pane every drag pans (mouse, Pencil or finger), two fingers pinch, and a tap selects; nothing is dragged there in round 1 (D-082). — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-091 · 2026-12-12 · A tap in the elevation pane while a drawing tool is in use (Wall, Room, Door and window…) switches the plan to Select so the Properties panel can open; in the Furniture tool, tapping a door or window does the same. — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-092 · 2026-12-12 · With the elevation full screen, the Properties panel opens over the elevation, so a lift can still be typed. — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-093 · 2026-12-12 · Door and window figures in elevation: a door's frame line 40 mm inside the opening; a window frame 50 mm; sliding-door panels overlap 50 mm; folding-door panels about 450 mm wide with a swing mark per pair; a pocket door is one leaf with no mark. Refines D-075. — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-094 · 2026-12-12 · A wall lower than the ceiling in an elevation (a half-height wall) is drawn to its height; what is seen above it waits. — Recommended in the M3 round 1 plan; approved by the owner.
