@@ -346,7 +346,7 @@ function FurnitureProps({ id, project }: { id: Id; project: Project }) {
       </div>
       <p className="props-note">
         {custom
-          ? 'Drag it to move it: it keeps its angle, and goes flush against a wall it’s square to. Its outline can’t be changed yet: sketch it again for another.'
+          ? 'Drag it to move it: it keeps its angle, and goes flush against a wall it’s square to. Its outline can’t be changed.'
           : 'Drag it to move it: it keeps its angle, and goes flush against a wall it’s square to. Drag the dots on its sides to resize it.'}
       </p>
     </>

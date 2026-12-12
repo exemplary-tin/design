@@ -142,7 +142,7 @@ export function footprint(f: Pick<Furniture, 'x' | 'y' | 'rotation' | 'width' | 
   return [at({ x: 0, y: 0 }), at({ x: f.width, y: 0 }), at({ x: f.width, y: f.depth }), at({ x: 0, y: f.depth })]
 }
 
-/** The piece's own outline in plan: a custom piece's sketched shape, else its box. */
+/** The piece's own outline in plan: a custom piece's outline, else its box. */
 export function pieceOutline(f: Furniture): Vec2[] {
   if (!f.shape) return footprint(f)
   return outlinePolygon(f.shape).map(toPlan(f))

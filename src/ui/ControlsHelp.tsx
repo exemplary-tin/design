@@ -76,7 +76,6 @@ export function ControlsHelp({ onClose }: Props) {
           <dd>
             <kbd>P</kbd> furniture: pick a piece in the catalogue, then tap the plan
           </dd>
-          <dd>Sketch (top of the catalogue): draw right round a piece in one stroke with the Pencil or the mouse, then pick what it is on the card · Snap on tidies it to 15° and 10 mm, flush to a wall · <kbd>Esc</kbd> closes the card, then stops</dd>
           <dd>Put down near a wall, a piece turns its back to it · moved, it keeps its angle and goes flush to a wall it’s square to · small things sit on desks</dd>
           <dd>
             <kbd>Q</kbd> <kbd>E</kbd> turn 15° (<kbd>Shift</kbd> 90°) · drag the side dots to resize · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate

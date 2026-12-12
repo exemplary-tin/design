@@ -2,7 +2,7 @@ import { add, dist, dot, scale, sub } from './vec'
 import type { Vec2 } from './vec'
 
 /**
- * Cleaning up a freehand stroke into a shape (D-020, for notes now and furniture sketches in M2):
+ * Cleaning up a freehand stroke into a shape (D-020, for notes):
  * a straight line, a rectangle, a circle or ellipse, or a polyline with straight segments.
  */
 export type Recognized =

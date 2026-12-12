@@ -4,7 +4,7 @@ import { add, cross, dist, norm, perpLeft, scale, sub } from './vec'
 import type { Vec2 } from './vec'
 
 /**
- * Outlines made of straight sides and circular arcs (a sketched piece, D-038). Corners run
+ * Outlines made of straight sides and circular arcs (a custom piece, D-039). Corners run
  * counter-clockwise (y up); side i goes from corner i to the next; its bulge is how far the middle of
  * the side bows out to the right of its direction — outwards — in mm (0: straight).
  */

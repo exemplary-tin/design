@@ -228,21 +228,6 @@ function ColumnBody() {
 function FurnitureBody() {
   const hand = useEditor((s) => s.hand)
   const setHand = useEditor((s) => s.setHand)
-  const sketching = useEditor((s) => s.sketching)
-  const setSketching = useEditor((s) => s.setSketching)
-  if (sketching && !hand) {
-    return (
-      <>
-        <span className="bar-placing" data-testid="sketching">
-          <b>Sketching</b>
-        </span>
-        <span className="bar-hint">Draw right round a piece with the Pencil or the mouse, in one stroke. A finger moves the view.</span>
-        <button type="button" className="chip" onClick={() => setSketching(false)}>
-          Stop
-        </button>
-      </>
-    )
-  }
   if (!hand) {
     return <span className="bar-hint">Pick a piece in the catalogue, then tap the plan. Drag a piece to move it, or the dots on its sides to resize it.</span>
   }

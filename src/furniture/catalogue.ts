@@ -25,9 +25,6 @@ export interface Size {
   h: number
 }
 
-/** What a sketched outline is, for finding catalogue pieces like it (D-035). */
-export type OutlineKind = 'rectangle' | 'l' | 'round' | 'other'
-
 export interface PieceOption {
   id: string
   label: string
@@ -57,8 +54,6 @@ export interface CatalogueEntry {
   small?: boolean
   /** Lifted off the floor when placed (a wall shelf), mm. */
   lift?: number
-  /** The sketched outlines it matches (D-035), with the choices it takes for each (a round rug). */
-  sketch?: Partial<Record<OutlineKind, Record<string, string>>>
   parts: PartTemplate[]
 }
 
@@ -93,7 +88,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     options: [{ id: 'base', label: 'Base', values: [{ id: 'legs', label: 'Legs' }, { id: 'panels', label: 'Panel ends' }] }],
     slots: { main: { label: 'Top', default: 'light-wood' }, frame: { label: 'Legs', default: 'black' } },
     surface: true,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'top', shape: 'box', z: end(25), slot: 'main' },
       { role: 'leg', shape: 'box', x: start(LEG, 30), y: start(LEG, 30), z: start(less(25)), mirror: 'xy', when: { option: 'base', is: 'legs' }, slot: 'frame' },
@@ -118,7 +112,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     hand: 'side',
     slots: { main: { label: 'Top', default: 'light-wood' }, frame: { label: 'Legs', default: 'black' } },
     surface: true,
-    sketch: { l: {} },
     parts: [
       {
         role: 'top',
@@ -152,7 +145,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     max: { w: 800, d: 800, h: 1300 },
     options: [{ id: 'arms', label: 'Arms', values: [{ id: 'yes', label: 'With arms' }, { id: 'no', label: 'No arms' }] }],
     slots: { fabric: { label: 'Seat', default: 'grey' }, frame: { label: 'Base', default: 'black' } },
-    sketch: { rectangle: {}, round: {} },
     parts: [
       { role: 'base leg', shape: 'box', x: centre(50), y: start(of('d', 0.5, -30), 30), z: start(35, 60), around: 5, slot: 'frame' },
       { role: 'caster', shape: 'cylinder', x: centre(50), y: start(50, 10), z: start(60), around: 5, slot: 'black' },
@@ -173,7 +165,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     min: { w: 380, d: 400, h: 700 },
     max: { w: 600, d: 650, h: 1100 },
     slots: { main: { label: 'Seat and back', default: 'light-wood' }, frame: { label: 'Frame', default: 'light-wood' } },
-    sketch: { rectangle: {} },
     parts: [
       { role: 'leg', shape: 'box', x: start(35, 15), y: start(35, 15), z: start(440), mirror: 'x', slot: 'frame' },
       { role: 'back post', shape: 'box', x: start(35, 15), y: end(35, 15), z: start(), mirror: 'x', slot: 'frame' },
@@ -190,7 +181,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     min: { w: 650, d: 700, h: 700 },
     max: { w: 1100, d: 1100, h: 1200 },
     slots: { fabric: { label: 'Upholstery', default: 'beige' }, frame: { label: 'Legs', default: 'dark-wood' } },
-    sketch: { rectangle: {} },
     parts: [
       { role: 'leg', shape: 'box', x: start(40, 40), y: start(40, 40), z: start(100), mirror: 'xy', slot: 'frame' },
       { role: 'base', shape: 'box', x: centre(less(300)), y: start(less(260)), z: start(230, 100), slot: 'fabric' },
@@ -214,7 +204,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     ],
     slots: { main: { label: 'Body', default: 'white' } },
     surface: true,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'side', shape: 'box', x: start(18), z: start(), mirror: 'x', slot: 'main' },
       { role: 'top', shape: 'box', x: centre(less(36)), z: end(18), slot: 'main' },
@@ -248,7 +237,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     ],
     slots: { main: { label: 'Body', default: 'white' }, frame: { label: 'Knobs', default: 'metal' } },
     surface: true,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'body', shape: 'box', y: start(less(38), 38), slot: 'main' },
       {
@@ -274,7 +262,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     max: { w: 1000, d: 700, h: 1400 },
     slots: { main: { label: 'Body', default: 'white' }, frame: { label: 'Handles', default: 'metal' } },
     surface: true,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'body', shape: 'box', y: start(less(38), 38), slot: 'main' },
       {
@@ -301,7 +288,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     slots: { main: { label: 'Shelf', default: 'light-wood' }, frame: { label: 'Brackets', default: 'black' } },
     surface: true,
     lift: 1400,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'board', shape: 'box', z: end(25), slot: 'main' },
       { role: 'bracket', shape: 'box', x: start(20, 60), y: end(less(30)), z: start(less(25)), mirror: 'x', when: { dim: 'h', min: 60 }, slot: 'frame' },
@@ -318,7 +304,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     options: [{ id: 'shape', label: 'Shape', values: [{ id: 'square', label: 'Square' }, { id: 'round', label: 'Round' }] }],
     slots: { main: { label: 'Top', default: 'light-wood' }, frame: { label: 'Legs', default: 'black' } },
     surface: true,
-    sketch: { rectangle: { shape: 'square' }, round: { shape: 'round' } },
     parts: [
       { role: 'top', shape: 'box', z: end(20), when: { option: 'shape', is: 'square' }, slot: 'main' },
       { role: 'leg', shape: 'box', x: start(30, 20), y: start(30, 20), z: start(less(20)), mirror: 'xy', when: { option: 'shape', is: 'square' }, slot: 'frame' },
@@ -336,7 +321,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     min: { w: 200, d: 200, h: 1000 },
     max: { w: 700, d: 700, h: 2200 },
     slots: { fabric: { label: 'Shade', default: 'beige' }, frame: { label: 'Stand', default: 'black' } },
-    sketch: { round: {} },
     parts: [
       { role: 'foot', shape: 'cylinder', x: centre(of('w', 0.7)), y: centre(of('d', 0.7)), z: start(25), slot: 'frame' },
       { role: 'pole', shape: 'cylinder', x: centre(25), y: centre(25), z: start(of('h', 1, -175), 25), slot: 'frame' },
@@ -376,7 +360,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     ],
     options: [{ id: 'shape', label: 'Shape', values: [{ id: 'rectangle', label: 'Rectangle' }, { id: 'round', label: 'Round' }] }],
     slots: { fabric: { label: 'Rug', default: 'grey' } },
-    sketch: { rectangle: { shape: 'rectangle' }, round: { shape: 'round' } },
     parts: [
       { role: 'rug', shape: 'box', when: { option: 'shape', is: 'rectangle' }, slot: 'fabric' },
       { role: 'rug', shape: 'cylinder', when: { option: 'shape', is: 'round' }, slot: 'fabric' },
@@ -397,7 +380,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     ],
     slots: { main: { label: 'Frame', default: 'black' } },
     small: true,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'foot', shape: 'box', x: centre(of('w', 0.4, 0, { max: 260 })), y: start(less(10)), z: start(15), slot: 'main' },
       { role: 'neck', shape: 'box', x: centre(60), y: end(25, 40), z: start(of('h', 1, -200), 15), slot: 'main' },
@@ -415,7 +397,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     max: { w: 450, d: 330, h: 320 },
     slots: { main: { label: 'Case', default: 'metal' } },
     small: true,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'base', shape: 'box', y: start(less(50)), z: start(18), slot: 'main' },
       { role: 'screen', shape: 'box', y: end(8, 50), z: start(less(25), 10), tilt: 15, slot: 'main' },
@@ -431,7 +412,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     max: { w: 300, d: 600, h: 650 },
     slots: { main: { label: 'Case', default: 'black' } },
     small: true,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'case', shape: 'box', y: start(less(5), 5), slot: 'main' },
       { role: 'front', shape: 'box', x: centre(less(10)), y: start(5), z: centre(less(10)), slot: 'black' },
@@ -452,7 +432,6 @@ export const CATALOGUE: CatalogueEntry[] = [
     ],
     slots: { main: { label: 'Body', default: 'dark-wood' }, frame: { label: 'Legs and knobs', default: 'black' } },
     surface: true,
-    sketch: { rectangle: {} },
     parts: [
       { role: 'leg', shape: 'box', x: start(40, 30), y: start(40, 40), z: start(150), mirror: 'xy', slot: 'frame' },
       { role: 'body', shape: 'box', y: start(less(38), 38), z: start(less(150), 150), slot: 'main' },
@@ -484,7 +463,7 @@ const UNKNOWN: CatalogueEntry = {
   parts: [{ role: 'body', shape: 'box', slot: 'main' }],
 }
 
-/** A sketched custom piece (D-039): its parts come from its outline (custom.ts), not from templates. */
+/** A custom piece (D-039): its parts come from its outline (custom.ts), not from templates. */
 export const CUSTOM_ENTRY: CatalogueEntry = {
   type: CUSTOM,
   label: 'Custom piece',

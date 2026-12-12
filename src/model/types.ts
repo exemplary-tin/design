@@ -163,7 +163,7 @@ export interface Furniture {
 }
 
 /**
- * A closed outline made of straight sides and circular arcs (a sketched piece, D-038). Corners run
+ * A closed outline made of straight sides and circular arcs (a custom piece, D-039). Corners run
  * counter-clockwise; side i goes from corner i to corner i + 1 (the last back to the first).
  */
 export interface Outline {

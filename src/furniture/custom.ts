@@ -6,7 +6,7 @@ import type { MaterialId, MaterialSlot, Outline } from '../model/types'
 import type { Part } from './kit'
 
 /**
- * Custom pieces (D-019, D-039): a sketched outline made solid in one of three ways — a top on legs
+ * Custom pieces (D-039): an outline made solid in one of three ways — a top on legs
  * (desks and tables), a block from the floor (built-ins) or a thin slab lifted off it (a wall shelf).
  * Built as parts like any catalogue piece, so the plan, elevations and 3D read them the same way.
  */

@@ -15,7 +15,7 @@ import type { Project, ProjectView, Underlay } from '../model/types'
  * notes, the plan image (underlay) and room dividers (walls with kind "separator"). 3 (M1b) — adds `view`:
  * the layers' show and lock state and the dimension options (D-032); the plan image's own show and
  * lock move there. 4 (M2) — adds `furniture`, the Furniture layer and the drawing style (D-045). 5 (M2 round 2)
- * — a custom piece (type "custom") carries its sketched outline, `shape` (D-019, D-039).
+ * — a custom piece (type "custom") carries its outline, `shape` (D-039).
  */
 export const FILE_FORMAT = 'design-project'
 export const FILE_EXTENSION = '.design.json'

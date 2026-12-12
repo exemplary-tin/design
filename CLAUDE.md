@@ -46,33 +46,29 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
 ## Layout
 - `src/model/` — data types (`types.ts`: walls, openings, rooms, columns, furniture, dimensions, notes, plan image,
   layers, drawing style), units, ids, defaults, presets and materials (`project.ts`). Data only. File format version 5
-  (a custom piece's sketched outline); older files are upgraded on open.
+  (a custom piece's outline); older files are upgraded on open.
 - `src/commands/` — edits on a project: `walls.ts`, `move.ts`, `openings.ts`, `rooms.ts` (`syncRooms`), `items.ts`
   (columns, dimensions, notes, plan image, delete any mix), `furniture.ts` (add, move, turn, resize, duplicate; what
   sits on what, `syncFurniture`), `layers.ts` (which layer a thing is on; shown, locked), `normalize.ts` (runs after
   every committed edit: graph clean-up, re-attach openings, match rooms, settle furniture).
 - `src/furniture/` — pure: `kit.ts` (the kit of parts: part templates as data, D-036), `catalogue.ts` (the starter
-  pieces as data, and which sketched outlines each matches), `build.ts` (a piece's parts at its size and options, smart
-  sizing D-034), `custom.ts` (a custom piece's parts from its outline: top on legs, block or slab, D-039), `sketch.ts`
-  (a pen stroke tidied into an outline: corners, lines, arcs, 15°, 10 mm, flush to walls; D-038, D-055, D-056),
-  `match.ts` (the card after a sketch: matching catalogue pieces, or a custom piece; D-035, D-057), `symbol.ts`
-  (top-view plan symbols, footprints), `place.ts` (wall snap, what a small piece sits on).
+  pieces as data), `build.ts` (a piece's parts at its size and options, smart sizing D-034), `custom.ts` (a custom piece's parts
+  from its outline: top on legs, block or slab, D-039), `symbol.ts` (top-view plan symbols, footprints), `place.ts` (wall snap, what a small piece sits on).
 - `src/geometry/` — pure maths: `vec`, `segment`, `frames` (axis conventions), `grid`, `snap`, `offset`, `clip`,
   `affine`, `shapes` (stroke clean-up), `outline` (outlines of straight sides and arcs), `rooms` (room shapes and areas), `graph/faces`, `walls/joins` (mitres).
 - `src/derive/` — model → geometry and drawing data, cached per project version (`plan.ts`, `drawing.ts`).
 - `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), `setDisplay` for layer state, image
   opacity and drawing style (saved in the project, not undo steps, D-032), tools and their settings, the piece in hand
-  (`hand`), sketching and the card after a sketch (`sketching`, `sketch`), tool previews (`ghost`), drag preview,
-  selection, file state, notices.
+  (`hand`), tool previews (`ghost`), drag preview, selection, file state, notices.
 - `src/tools/` — plan tools behind one `Tool` interface: `selectTool`, `wallTool`, `roomTool`, `furnitureTool`
-  (place from the catalogue; sketch a piece with the Sketch tile; with nothing in hand, Select limited to furniture), `placeTools` (door and window,
+  (place from the catalogue; with nothing in hand, Select limited to furniture), `placeTools` (door and window,
   column, measure, note, set scale, move image); `common.ts` (snap targets, hit tests — both skip hidden
   layers; hit tests skip locked ones); `index.ts` (`switchTool`, which won't enter a tool whose layer is hidden or
   locked). `src/input/` — navigation maths.
 - `src/io/` — `projectFile.ts` (format, validation, migrations), `fileAccess.ts`, `autosave.ts`, `imageImport.ts`
   (PNG/JPG; HEIC and PDF converted).
 - `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (everything drawn), `OptionsBar`,
-  `PropertiesPanel`, `CataloguePanel` (furniture, the Sketch tile), `SketchCard` (the card after a sketch), `LayersPanel` (drawing style, show/lock per layer, dimension options), `PlanImageControls` (import, set scale,
+  `PropertiesPanel`, `CataloguePanel` (furniture), `LayersPanel` (drawing style, show/lock per layer, dimension options), `PlanImageControls` (import, set scale,
   move, opacity), `fileActions.ts`, bars and dialogs.
 - `tests/e2e/` — Playwright specs and helpers. `docs/DESIGN.md` — decisions. `NOTICES.md` — third-party licences
   (texts shipped in `public/licenses/`). `.github/workflows/deploy.yml` — test, build and deploy to Pages.
