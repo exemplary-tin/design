@@ -42,11 +42,16 @@ Facts, not decisions.
 - **M2 round 1 check (2026-12-07):** passed on the owner's devices, with the fixes D-048 to D-052. The owner asked
   for a way to see a piece standing under a desk, which the desk top hides (D-053).
 
+- **M2 round 2a check (2026-12-12):** sketched shapes came out different from what was drawn, and the card
+  after a sketch was confusing (what "Top on legs", "Block" and "Slab" meant). Sketching was removed (D-061). The
+  owner sketches furniture on the iPad with the Pencil, in changing perspectives.
+
 ## Open questions
 
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
-  drawers, shelves, doors, cushions…), not only extrude a sketched outline (D-019). Timing settled by D-036 (its own
-  milestone after M3, on M2's kit of parts); its scope, and product-like detail (D-034), get their own session.
+  drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
+  own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
+  (D-034), get their own session.
 - **Forma** (github.com/wrong-nebula/forma, reviewed 2026-12-06): a Rust/WebAssembly solid-modelling engine built
   for AI agents (booleans, bevels, lofts, cross-sections, STEP/glTF export). Could help the furniture designer and
   sections through furniture. Review: no malicious code found in the npm package `forma-3d` (no dependencies, no
@@ -178,3 +183,9 @@ D-058 · 2026-12-12 · Editing a custom piece: when it is selected its corners s
 D-059 · 2026-12-12 · No "My pieces" library in M2: a custom piece lives in its project file, and Duplicate copies it within the project. A library shared across projects needs a file in the owner's cloud folder (D-010) and is designed with the furniture designer. — Recommended in the M2 round 2 plan; approved by the owner.
 
 D-060 · 2026-12-12 · Pace: M2 round 2 in two parts, each tried by the owner before the next: 2a — sketching, the clean-up, the card, and placing catalogue or custom pieces with their default legs; 2b — editing a custom piece (D-058). Showing what's under a desk (D-053) is built first, as its own small step, and tried with 2a. Supersedes D-042's single round 2. — Recommended in the M2 round 2 plan; approved by the owner ("I'll check after the build"). The riskiest part is whether a sketch on the iPad comes out as meant, so that is tried before editing is built on it.
+
+D-061 · 2026-12-12 · Sketching furniture is removed: the Sketch tile, the clean-up of a sketch, the card after it and the matching of catalogue pieces go, and round 2b (editing a custom piece) is dropped. Custom pieces already saved still open, draw and can change kind (file format 5 stays); what becomes of them is settled with the furniture design page. Supersedes D-035, D-038 and D-054 to D-058, and D-019, D-020 and D-060 where they concern sketching furniture. — The owner's choice after trying round 2a: shapes came out different from what was drawn and the card was confusing. A sketch leaves out depth, sizes and hidden parts, so a piece guessed from one can't be exact, and the catalogue already places pieces quickly.
+
+D-062 · 2026-12-12 · On the furniture design page (D-036), sketching is free: drawn with the Pencil on the iPad, in any perspective, and kept as drawn — never turned into a shape or into parts. — The owner's choice. A sketch doesn't hold what a technical drawing needs (depth, sizes, what is hidden), so the drawing is made from it, not converted.
+
+D-063 · 2026-12-12 · Next is M3 (elevations and sections); the furniture design page is talked through meanwhile and built after M3, as D-036 set. — Recommended; agreed by the owner. The page's front and side views and sections use the drawing engine M3 builds, and elevations help the first use, laying out the study.
