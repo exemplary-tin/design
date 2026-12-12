@@ -52,9 +52,9 @@ Facts, not decisions.
 ## Open questions
 
 - **M3, elevations and sections (next, D-063).** Being talked through (D-001). Settled: which elevations and
-  sections exist and how they are picked (D-064 to D-069). Still to settle: where the pane appears; how far into a
-  room an elevation looks; what is drawn and with which line weights; ceiling and floor; dimensions on elevations;
-  working in an elevation; Drawing or Presentation style; the pace of the rounds.
+  sections exist and how they are picked (D-064 to D-069); the pane and how far an elevation looks (D-070 to D-073).
+  Still to settle: what is drawn and with which line weights; ceiling and floor; dimensions on elevations; working in
+  an elevation; Drawing or Presentation style; the pace of the rounds.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
@@ -210,3 +210,11 @@ D-067 · 2026-12-12 · Sections: a section line placed on the plan is the way to
 D-068 · 2026-12-12 · A section shows, sideways, only what lies across its line's length, and in depth looks to the far side of the flat: walls hide what is behind them, and what is visible through a doorway is drawn. A depth limit can come later if far things clutter it. — Recommended in the M3 conversation; agreed by the owner. Unlike an elevation, which stays in its room, a section is about how rooms sit together.
 
 D-069 · 2026-12-12 · On the plan a section line has the usual mark: heavy ends, an arrow at each end pointing the way it looks, and its letter. Section lines are on a new "Sections" layer with show and lock (D-032) and are saved in the project, as file format 6 (older files are upgraded when opened). — Recommended in the M3 conversation; agreed by the owner.
+
+D-070 · 2026-12-12 · The elevation pane: closed by default (the plan alone, for drawing and arranging); open, it sits beside the plan, to the right when the screen is wider than tall (a computer, the iPad held sideways) and below it with the iPad upright, starting at half the space with a divider to drag. The catalogue and the Properties panel stay over the plan. A button in the pane makes the drawing fill the screen with the plan hidden, and brings the plan back. Keeps D-005's split view. — Recommended in the M3 conversation; agreed by the owner, who asked whether plan and elevations should be separate screens instead. Side by side is what makes "updates live" useful: sliding the desk under the window and watching whether the monitor covers the glass, typing the shelf's lift and seeing it clear the monitor, while the plan shows which wall is in view. Full screen covers reading a wall in detail on the iPad.
+
+D-071 · 2026-12-12 · An "Elevations" button in the top bar, beside Layers, shows and hides the pane. Its list holds the rooms, then the section lines A, B…; selecting a section line on the plan opens it in the pane. The pane zooms and pans with the plan's gestures (pinch or wheel, a finger or middle-drag), fits the drawing when it opens or the wall changes, and has a Fit button. Each computer and iPad remembers its own pane (open or closed, size, last view); none of it is saved in the project. — Recommended in the M3 conversation; agreed by the owner. Screen layout belongs to the device, not the drawing.
+
+D-072 · 2026-12-12 · An interior elevation shows a piece of furniture, whole, if any part of it lies in the half of the room nearer the wall in view: the office chair at the desk shows in the desk wall's elevation, the reading armchair against the opposite wall doesn't (it shows in that wall's elevation), a table in the middle of the room shows in all four, a rug as a thin band on the floor. A depth line to drag on the plan can come later if a room needs more or less. — Recommended in the M3 conversation; agreed by the owner. A flat drawing shows everything at full size, so a piece at the far side of the room would cover the wall in view.
+
+D-073 · 2026-12-12 · In an elevation doors are drawn closed (the plan shows their swing); windows show their frame and glass and nothing outside (nothing outside is in the model); a doorway with no door shows the room beyond up to its far wall, as a room divider does (D-066). — Recommended in the M3 conversation; agreed by the owner.
