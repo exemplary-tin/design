@@ -39,7 +39,7 @@ export function LayersPanel({ onClose }: { onClose: () => void }) {
     useEditor.getState().setDisplay(recipe)
     leaveBlockedTool()
   }
-  const option = (key: 'roomSizes' | 'outsideDims' | 'centreArea', label: string, hint?: string) => (
+  const option = (key: 'roomSizes' | 'outsideDims' | 'furnitureHeights' | 'centreArea', label: string, hint?: string) => (
     <label className="check">
       <input
         type="checkbox"
@@ -83,6 +83,7 @@ export function LayersPanel({ onClose }: { onClose: () => void }) {
               <div className="layer-body">
                 {option('roomSizes', 'Room inside sizes')}
                 {option('outsideDims', 'Outside dimensions', 'wall by wall, to centre lines')}
+                {option('furnitureHeights', 'Furniture heights', 'in elevations')}
               </div>
             )}
           </li>

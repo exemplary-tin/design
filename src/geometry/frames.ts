@@ -100,6 +100,24 @@ export function fitBounds(b: Bounds, vp: Viewport, marginPx = 48): Camera2D {
   }
 }
 
+/** Screen pixels to leave clear on each side of the viewport. */
+export interface Padding {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
+}
+
+/** The camera that fits `b` into the viewport less `pad` on each side (centred in the space left). */
+export function fitBoundsPadded(b: Bounds, vp: Viewport, pad: Padding): Camera2D {
+  const w = Math.max(1, b.maxX - b.minX)
+  const h = Math.max(1, b.maxY - b.minY)
+  const availW = Math.max(1, vp.width - pad.left - pad.right)
+  const availH = Math.max(1, vp.height - pad.top - pad.bottom)
+  const zoom = Math.min(availW / w, availH / h)
+  return cameraWithAnchor({ x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 }, { x: pad.left + availW / 2, y: pad.top + availH / 2 }, zoom, vp)
+}
+
 /**
  * How an elevation or section looks at the plan: `n` is the way it looks (a unit plan vector), `u` the
  * drawing's x axis, pointing to the viewer's right (n turned 90° clockwise).

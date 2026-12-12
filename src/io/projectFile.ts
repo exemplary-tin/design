@@ -112,6 +112,8 @@ const ViewSchema = v.object({
   layers: v.object(Object.fromEntries(LAYER_IDS.map((id) => [id, LayerSchema])) as Record<(typeof LAYER_IDS)[number], typeof LayerSchema>),
   roomSizes: v.boolean(),
   outsideDims: v.boolean(),
+  // Added in M3 round 2a with no change of version: a file without it opens with it off (D-103).
+  furnitureHeights: v.optional(v.boolean(), false),
   centreArea: v.boolean(),
   // Added in version 4; a version 3 file is drawn in the Drawing style.
   style: v.optional(v.picklist(['drawing', 'presentation']), 'drawing'),

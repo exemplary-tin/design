@@ -125,6 +125,8 @@ export interface ElevationDrawing {
   cuts: Vec2[][]
   /** Floor and ceiling lines. */
   lines: ViewLine[]
+  /** The room's inside extent across the drawing: from corner to corner (D-079). */
+  inside: { minX: number; maxX: number }
   bounds: Bounds
 }
 
@@ -276,7 +278,7 @@ function build(p: Project, roomId: Id, bearing: number): ElevationDrawing | null
   }
   for (const q of ordered) grow(q.kind === 'through' ? q.through.clip : q.box)
   for (const c of cuts) grow(boxOf(c))
-  return { ref, frame, ceiling, prims: ordered, cuts, lines, bounds }
+  return { ref, frame, ceiling, prims: ordered, cuts, lines, inside: { minX: hMin, maxX: hMax }, bounds }
 }
 
 /** The ceiling line: the height of the room's tallest wall (D-078). */

@@ -130,7 +130,7 @@ export function ElevationPane({ overlays }: { overlays: ReactNode }) {
       </header>
       <div className="pane-body">
         {drawing && ref ? (
-          <ElevationCanvas drawing={drawing} viewKey={`${ref.roomId}:${ref.bearing}`} fitTick={fitTick} />
+          <ElevationCanvas drawing={drawing} viewKey={`${ref.roomId}:${ref.bearing}`} fitTick={fitTick} full={pane.full} />
         ) : (
           <p className="pane-empty" data-testid="elevation-empty">
             {rooms.length === 0 ? 'Draw a room to see its elevations' : 'This room has no wall long enough to draw'}

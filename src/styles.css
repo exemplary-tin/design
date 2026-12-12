@@ -1676,6 +1676,12 @@ button:disabled,
   cursor: grabbing;
 }
 
+/* Over a piece, door or window that a drag moves (D-096), and while moving it. */
+.elevation-svg.is-movable,
+.elevation-svg.is-movable:active {
+  cursor: move;
+}
+
 /* The elevation drawing (D-074): line weights that don't change with zoom. */
 .elevation path {
   vector-effect: non-scaling-stroke;
@@ -1745,6 +1751,19 @@ button:disabled,
   fill: rgb(210 69 43 / 0.12);
   stroke: var(--accent);
   stroke-width: 2px;
+}
+
+/* Where a slide snapped to (D-099). */
+.elev-guide {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1px;
+  stroke-dasharray: 5 3;
+}
+
+/* Dimensions on an elevation (D-079, D-080): the plan's look, drawn in screen space over the drawing. */
+.elev-dims {
+  pointer-events: none;
 }
 
 /* On the plan, while the pane is open: the wall in view and an arrow at it (D-065). */

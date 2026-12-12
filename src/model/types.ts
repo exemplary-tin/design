@@ -192,6 +192,8 @@ export interface ProjectView {
   roomSizes: boolean
   /** Dimensions layer: architect-style dimensions around the outside (D-027). */
   outsideDims: boolean
+  /** Dimensions layer: each piece's height in elevations (D-080, D-103). */
+  furnitureHeights: boolean
   /** Room labels show centre-line area instead of net area (D-016). */
   centreArea: boolean
   /** Drawing: black lines on white, for printing. Presentation: furniture in its material colours (D-013, D-045). */

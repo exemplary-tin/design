@@ -87,7 +87,9 @@ export function ControlsHelp({ onClose }: Props) {
           <dt>Elevations</dt>
           <dd>Elevations opens the room's walls beside the plan · tap a room to show it</dd>
           <dd>‹ › walk round the room · drag the divider to share the space</dd>
-          <dd>Drag pans · wheel or pinch zooms · tap selects, tap again for what is behind</dd>
+          <dd>Tap selects, tap again for what is behind · drag elsewhere pans · wheel or pinch zooms</dd>
+          <dd>Select: drag a piece along the wall (a hung one like a shelf up and down too) · drag a window sideways or up and down, a door sideways · <kbd>Alt</kbd> drags without snapping</dd>
+          <dd>Dimensions show on each wall · Layers: Furniture heights</dd>
         </dl>
         <dl>
           <dt>Files</dt>

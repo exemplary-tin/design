@@ -1,3 +1,4 @@
+import { produce } from 'immer'
 import { describe, expect, it } from 'vitest'
 import { addFurniture, newPiece } from '../commands/furniture'
 import { setLayer } from '../commands/layers'
@@ -13,6 +14,9 @@ import { dist, dot, mid, perpLeft, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { createProject } from '../model/project'
 import type { Id, Opening, OpeningKind, Project } from '../model/types'
+import { elevationDims } from './dims'
+import type { DimRow } from './dims'
+import { draggable, elevationMove } from './drag'
 import { elevationDrawing, elevationOf, elevationTitle, roomElevations } from './elevation'
 import type { ElevationDrawing, PartPrim, Prim, SurfacePrim } from './elevation'
 import { openingFigure } from './figures'
@@ -442,4 +446,225 @@ describe('picking in an elevation (D-081, D-052)', () => {
 it('the view frame looks along n with x to the viewer’s right', () => {
   expect(viewFrame({ x: 0, y: 1 }).u).toEqual({ x: 1, y: -0 })
   expect(viewFrame({ x: 1, y: 0 }).u).toEqual({ x: 0, y: -1 })
+})
+
+// ── M3 round 2a ─────────────────────────────────────────────────────────────────────────────
+
+const xsOf = (r: DimRow | undefined) => r?.points.map((q) => Math.round(q.x))
+const ysOf = (r: DimRow | undefined) => r?.points.map((q) => Math.round(q.y))
+const row = (rows: DimRow[], kind: DimRow['kind']) => rows.find((r) => r.kind === kind)
+const northWall = (p: Project) => wallBetween(p, { x: 4000, y: 3000 }, { x: 0, y: 3000 })
+/** The study's window: 1500 wide in the middle of the north wall, sill 900, head 2100. */
+const studyWindow = (p: Project) => opening(p, northWall(p), 'window', { width: 1500, height: 1200, sill: 900 })
+
+describe('dimensions on an elevation (D-079, D-100, D-101)', () => {
+  it('the study looking north: corner, window, corner below the floor, the inside width under it, and the heights up the left', () => {
+    const p = study()
+    studyWindow(p)
+    const d = view(p, Object.keys(p.rooms)[0]!, 0)
+    const rows = elevationDims(d, p, false)
+    expect(xsOf(row(rows, 'chain'))).toEqual([100, 1250, 2750, 3900])
+    expect(xsOf(row(rows, 'overall'))).toEqual([100, 3900])
+    expect(ysOf(row(rows, 'height'))).toEqual([0, 900, 2100, 2400])
+    // Below the floor, the chain nearer the drawing; the heights left of the cut wall.
+    expect(row(rows, 'chain')!.offsetPx).toBeLessThan(row(rows, 'overall')!.offsetPx)
+    expect(row(rows, 'height')!.points.every((q) => q.x === d.bounds.minX)).toBe(true)
+  })
+
+  it('with no door or window there is only the width; a door adds its head and nothing else', () => {
+    const p = study()
+    expect(elevationDims(view(structuredClone(p), Object.keys(p.rooms)[0]!, 0), p, false).map((r) => r.kind)).toEqual(['overall', 'height'])
+    opening(p, northWall(p), 'door', { offset: 1000 })
+    const rows = elevationDims(view(p, Object.keys(p.rooms)[0]!, 0), p, false)
+    expect(ysOf(row(rows, 'height'))).toEqual([0, 2100, 2400])
+    expect(row(rows, 'chain')!.points).toHaveLength(4)
+  })
+
+  it('a window on a 45° wall is dimensioned in that wall’s own elevation, not the north one', () => {
+    const p = loop([[0, 0], [4000, 0], [4000, 2000], [3000, 3000], [0, 3000]])
+    opening(p, wallBetween(p, { x: 4000, y: 2000 }, { x: 3000, y: 3000 }), 'window', { width: 600, height: 1200, sill: 900 })
+    const id = Object.keys(p.rooms)[0]!
+    const north = elevationDims(view(p, id, 0), p, false)
+    expect(row(north, 'chain')).toBeUndefined()
+    expect(ysOf(row(north, 'height'))).toEqual([0, 2400])
+    const corner = elevationDims(view(p, id, 45), p, false)
+    expect(row(corner, 'chain')!.points).toHaveLength(4)
+    expect(ysOf(row(corner, 'height'))).toEqual([0, 900, 2100, 2400])
+  })
+
+  it('the top of a half-height wall is in the height chain', () => {
+    const p = study()
+    setWallProps(p, [northWall(p)], { height: 1200 })
+    normalize(p)
+    expect(ysOf(row(elevationDims(view(p, Object.keys(p.rooms)[0]!, 0), p, false), 'height'))).toEqual([0, 1200, 2400])
+  })
+
+  it('nothing is dimensioned in the room seen past a divider', () => {
+    const p = loop([[0, 0], [6000, 0], [6000, 3000], [0, 3000]])
+    wall(p, [3000, 0], [3000, 3000], { separator: true })
+    opening(p, wallBetween(p, { x: 6000, y: 0 }, { x: 6000, y: 3000 }), 'window', { width: 1200, height: 1200, sill: 900 })
+    const fridge = place(p, 'cabinet', 5600, 1500, 270)
+    p.view.furnitureHeights = true
+    const rows = elevationDims(view(p, roomAt(p, 1500, 1500), 90), p, true)
+    expect(row(rows, 'chain')).toBeUndefined()
+    expect(ysOf(row(rows, 'height'))).toEqual([0, 2400])
+    expect(rows.some((r) => r.piece === fridge)).toBe(false)
+  })
+})
+
+describe('furniture heights (D-080, D-102, D-103)', () => {
+  it('off in a new drawing; when on, the desk’s top beside its right edge, and the shelf’s underside and top', () => {
+    expect(createProject().view.furnitureHeights).toBe(false)
+    const p = study()
+    const desk = place(p, 'desk', 2000, 2550)
+    const shelf = place(p, 'wall-shelf', 3400, 2775)
+    const d = view(p, Object.keys(p.rooms)[0]!, 0)
+    expect(elevationDims(d, p, false).some((r) => r.kind === 'piece')).toBe(false)
+    const rows = elevationDims(d, p, true)
+    const of = (id: Id) => rows.filter((r) => r.piece === id)
+    expect(of(desk).map(ysOf)).toEqual([[0, 740]])
+    expect(of(desk)[0]!.points.every((q) => q.x === 2700)).toBe(true)
+    expect(of(shelf).map(ysOf)).toEqual([[0, 1400], [0, 1600]])
+    expect(of(shelf)[0]!.offsetPx).toBeLessThan(of(shelf)[1]!.offsetPx)
+  })
+
+  it('heights that would fall on one another stand further out; a piece against the right wall has them on its left', () => {
+    const p = study()
+    const desk = place(p, 'desk', 1500, 2550)
+    const monitor = place(p, 'monitor', 1500, 2750)
+    const chair = place(p, 'office-chair', 1500, 1900, 180)
+    const shelf = place(p, 'wall-shelf', 3500, 2775)
+    const rows = elevationDims(view(p, Object.keys(p.rooms)[0]!, 0), p, true)
+    const of = (id: Id) => rows.filter((r) => r.piece === id)
+    expect(of(desk).map(ysOf)).toEqual([[0, 740]])
+    expect(of(monitor).map(ysOf)).toEqual([[0, 1190]])
+    expect(of(chair).map(ysOf)).toEqual([[0, 1000]])
+    // The monitor's right edge (1800) and the chair's (1825) are side by side: one stands out further.
+    expect(of(monitor)[0]!.offsetPx).not.toBe(of(chair)[0]!.offsetPx)
+    // The shelf's right end is at the wall (3900): its heights go beside its left end, outwards.
+    expect(of(shelf).every((r) => r.side.x === -1 && r.points.every((q) => q.x === 3100))).toBe(true)
+  })
+})
+
+/** Applies a move as a committed edit would: the recipe, then normalize. */
+const apply = (p: Project, recipe: (d: Project) => void) =>
+  produce(p, (d) => {
+    recipe(d)
+    normalize(d, p)
+  })
+
+describe('dragging in an elevation (D-096, D-099)', () => {
+  it('which ways things can be dragged, and nothing on a locked layer', () => {
+    const p = study()
+    const win = studyWindow(p)
+    const door = opening(p, wallBetween(p, { x: 0, y: 0 }, { x: 4000, y: 0 }), 'door')
+    const desk = place(p, 'desk', 2000, 2550)
+    const monitor = place(p, 'monitor', 2000, 2700)
+    const shelf = place(p, 'wall-shelf', 3400, 2775)
+    expect(p.furniture[monitor]!.on).toBe(desk)
+    expect(draggable(p, desk, 'select')).toEqual({ x: true, y: false })
+    expect(draggable(p, shelf, 'select')).toEqual({ x: true, y: true })
+    expect(draggable(p, monitor, 'select')).toEqual({ x: true, y: false })
+    expect(draggable(p, win, 'select')).toEqual({ x: true, y: true })
+    expect(draggable(p, door, 'select')).toEqual({ x: true, y: false })
+    // Furniture moves pieces only; drawing tools move nothing.
+    expect(draggable(p, desk, 'furniture')).toEqual({ x: true, y: false })
+    expect(draggable(p, win, 'furniture')).toBeNull()
+    expect(draggable(p, desk, 'wall')).toBeNull()
+    setLayer(p, 'furniture', { locked: true })
+    setLayer(p, 'openings', { locked: true })
+    expect(draggable(p, desk, 'select')).toBeNull()
+    expect(draggable(p, win, 'select')).toBeNull()
+  })
+
+  it('the desk slides along the wall in 10 mm steps with Snap on, freely with it off', () => {
+    const p = study()
+    const desk = place(p, 'desk', 2000, 2550)
+    const d = view(p, Object.keys(p.rooms)[0]!, 0)
+    const drag = (snap: boolean) => elevationMove(p, d, desk, { x: 2000, y: 500 }, { x: 2333, y: 520 }, snap, 0.1)!
+    expect(drag(true).label).toBe('Move')
+    expect(apply(p, drag(true).recipe).furniture[desk]).toMatchObject({ x: 2330, y: 2550, elevation: 0 })
+    expect(apply(p, drag(false).recipe).furniture[desk]!.x).toBe(2333)
+    // Never through the side wall.
+    expect(apply(p, elevationMove(p, d, desk, { x: 2000, y: 500 }, { x: 9000, y: 500 }, true, 0.1)!.recipe).furniture[desk]!.x).toBe(3200)
+    expect(elevationMove(p, d, desk, { x: 2000, y: 500 }, { x: 2002, y: 500 }, true, 0.1)).toBeNull()
+  })
+
+  it('the desk’s middle snaps to the window’s middle within 8 px, with a guide there', () => {
+    const p = study()
+    studyWindow(p)
+    const desk = place(p, 'desk', 1500, 2550)
+    const d = view(p, Object.keys(p.rooms)[0]!, 0)
+    const m = elevationMove(p, d, desk, { x: 1500, y: 500 }, { x: 1990, y: 500 }, true, 0.1)!
+    expect(m.guide).toBe(2000)
+    expect(apply(p, m.recipe).furniture[desk]!.x).toBe(2000)
+    // Too far at this zoom (20 mm is 2 px at 0.1, 16 px at 0.8): steps instead.
+    const far = elevationMove(p, d, desk, { x: 1500, y: 500 }, { x: 1980, y: 500 }, true, 0.8)!
+    expect(far.guide).toBeNull()
+    expect(apply(p, far.recipe).furniture[desk]!.x).toBe(1980)
+  })
+
+  it('the monitor goes with the desk and stays on it; slid on its own it keeps to the desk top', () => {
+    const p = study()
+    const desk = place(p, 'desk', 2000, 2550)
+    const monitor = place(p, 'monitor', 2000, 2700)
+    const d = view(p, Object.keys(p.rooms)[0]!, 0)
+    let next = apply(p, elevationMove(p, d, desk, { x: 2000, y: 500 }, { x: 2300, y: 500 }, true, 0.1)!.recipe)
+    expect(next.furniture[monitor]).toMatchObject({ x: 2300, on: desk, elevation: 740 })
+    next = apply(p, elevationMove(p, d, monitor, { x: 2000, y: 900 }, { x: 2200, y: 1300 }, true, 0.1)!.recipe)
+    expect(next.furniture[monitor]).toMatchObject({ x: 2200, on: desk, elevation: 740 })
+  })
+
+  it('the shelf moves up and down too, changing its Lift', () => {
+    const p = study()
+    const shelf = place(p, 'wall-shelf', 2000, 2775)
+    const d = view(p, Object.keys(p.rooms)[0]!, 0)
+    const m = elevationMove(p, d, shelf, { x: 2000, y: 1500 }, { x: 2000, y: 1833 }, true, 0.1)!
+    expect(m.label).toBe('Lift')
+    expect(apply(p, m.recipe).furniture[shelf]).toMatchObject({ x: 2000, elevation: 1730 })
+    // Not below the floor, nor through the ceiling.
+    expect(apply(p, elevationMove(p, d, shelf, { x: 2000, y: 1500 }, { x: 2000, y: -5000 }, true, 0.1)!.recipe).furniture[shelf]!.elevation).toBe(0)
+    expect(apply(p, elevationMove(p, d, shelf, { x: 2000, y: 1500 }, { x: 2000, y: 9000 }, true, 0.1)!.recipe).furniture[shelf]!.elevation).toBe(2200)
+  })
+
+  it('a window slides and moves up and down within the wall; a door only slides', () => {
+    const p = study()
+    const win = studyWindow(p)
+    const door = opening(p, northWall(p), 'door', { offset: 3000 })
+    p.openings[win]!.offset = 1500
+    p.openings[win]!.width = 900
+    normalize(p)
+    const id = Object.keys(p.rooms)[0]!
+    const d = view(p, id, 0)
+    const boxOf = (q: Project, oid: Id) => surfacesOf(view(q, id, 0)).flatMap((s) => s.openings).find((o) => o.id === oid)!.box
+    const before = boxOf(p, win)
+    let next = apply(p, elevationMove(p, d, win, { x: 1500, y: 1500 }, { x: 1700, y: 1800 }, true, 0.1)!.recipe)
+    expect(boxOf(next, win).minX - before.minX).toBe(200)
+    expect(next.openings[win]!.sill).toBe(1200)
+    // The sill stays in the wall (2400 high, the window 1200), and the window at the wall's end.
+    next = apply(p, elevationMove(p, d, win, { x: 1500, y: 1500 }, { x: -9000, y: 9000 }, true, 0.1)!.recipe)
+    expect(next.openings[win]!.sill).toBe(1200)
+    expect(boxOf(next, win).minX).toBe(100)
+    next = apply(p, elevationMove(p, d, win, { x: 1500, y: 1500 }, { x: 1500, y: -9000 }, true, 0.1)!.recipe)
+    expect(next.openings[win]!.sill).toBe(0)
+    // A door ignores up and down.
+    expect(elevationMove(p, d, door, { x: 3000, y: 1000 }, { x: 3000, y: 1500 }, true, 0.1)).toBeNull()
+    next = apply(p, elevationMove(p, d, door, { x: 3000, y: 1000 }, { x: 2800, y: 1500 }, true, 0.1)!.recipe)
+    expect(next.openings[door]).toMatchObject({ sill: 0 })
+    expect(boxOf(next, door).minX - boxOf(p, door).minX).toBe(-200)
+  })
+
+  it('a door slides the way it is dragged from either side of its wall', () => {
+    const p = loop([[0, 0], [6000, 0], [6000, 3000], [0, 3000]])
+    wall(p, [3000, 0], [3000, 3000])
+    const partition = wallBetween(p, { x: 3000, y: 0 }, { x: 3000, y: 3000 })
+    const door = opening(p, partition, 'door', { offset: 1500 })
+    for (const [room, bearing] of [[roomAt(p, 1500, 1500), 90], [roomAt(p, 4500, 1500), 270]] as const) {
+      const d = view(p, room, bearing)
+      const box = surfacesOf(d).flatMap((s) => s.openings).find((o) => o.id === door)!.box
+      const next = apply(p, elevationMove(p, d, door, { x: box.minX, y: 1000 }, { x: box.minX + 300, y: 1000 }, true, 0.1)!.recipe)
+      const after = surfacesOf(view(next, room, bearing)).flatMap((s) => s.openings).find((o) => o.id === door)!.box
+      expect(after.minX - box.minX).toBeCloseTo(300, 5)
+    }
+  })
 })

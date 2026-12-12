@@ -49,7 +49,7 @@ export const LAYER_NAMES: Record<LayerId, string> = {
 export function defaultView(): ProjectView {
   const layers = {} as ProjectView['layers']
   for (const id of LAYER_IDS) layers[id] = { visible: true, locked: false }
-  return { layers, roomSizes: true, outsideDims: false, centreArea: false, style: 'drawing' }
+  return { layers, roomSizes: true, outsideDims: false, furnitureHeights: false, centreArea: false, style: 'drawing' }
 }
 
 export function createProject(name = 'Untitled'): Project {
