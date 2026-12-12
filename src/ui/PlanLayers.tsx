@@ -3,8 +3,7 @@ import { columnOutline } from '../commands/items'
 import { centreLine } from '../commands/walls'
 import { openingSymbol, planDrawing, polylinePath, roomArea } from '../derive/drawing'
 import type { FurniturePart, HiddenPiece } from '../derive/drawing'
-import { entryOf } from '../furniture/catalogue'
-import type { Slot } from '../furniture/kit'
+import { partColour } from '../furniture/colour'
 import { footprint, pieceSymbol } from '../furniture/symbol'
 import { separatorLines, wallGeometry } from '../derive/plan'
 import { compose, imageToPlan, svgMatrix } from '../geometry/affine'
@@ -17,8 +16,7 @@ import type { SnapResult } from '../geometry/snap'
 import { add, dist, norm, perpLeft, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { computeWallGeometry, polygonPath } from '../geometry/walls/joins'
-import { materialColour } from '../model/project'
-import type { Furniture, MaterialId, Note, Project, Underlay, Wall, WallNode } from '../model/types'
+import type { Furniture, Note, Project, Underlay, Wall, WallNode } from '../model/types'
 import { m2ToPyeong, mm2ToM2 } from '../model/units'
 import { useEditor } from '../store/editor'
 import { resizable, sideHandles } from '../tools/selectTool'
@@ -301,13 +299,6 @@ export function PlanLayers({ cam, vp }: Props) {
       {!draft && cursorSnap && <SnapMark snap={cursorSnap} toScreen={toScreen} />}
     </>
   )
-}
-
-/** The colour a part is tinted with in the presentation style (D-041, D-045). */
-function partColour(f: Furniture | undefined, slot: Slot): string {
-  if (slot !== 'main' && slot !== 'frame' && slot !== 'fabric') return materialColour(slot)
-  const chosen: MaterialId | undefined = f?.materials[slot] ?? (f ? entryOf(f.type).slots[slot]?.default : undefined)
-  return chosen ? materialColour(chosen) : '#ffffff'
 }
 
 /** The hatch of a hidden piece (D-053): lines this many screen pixels apart, this wide. */

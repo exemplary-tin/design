@@ -1,3 +1,4 @@
+import { dot, norm } from './vec'
 import type { Vec2 } from './vec'
 
 /**
@@ -5,6 +6,8 @@ import type { Vec2 } from './vec'
  *
  * Plan space: millimetres, x to the right (east), y up (north).
  * Screen space: CSS pixels inside the drawing area, x to the right, y down.
+ * View space (elevations and sections, M3): millimetres, x along the drawing from left to right as seen,
+ * y up (height above the floor). Like plan space it is y-up, so the camera functions below serve both.
  *
  * The 2D camera says which plan point sits at the centre of the drawing area and how many
  * screen pixels one millimetre covers.
@@ -95,6 +98,25 @@ export function fitBounds(b: Bounds, vp: Viewport, marginPx = 48): Camera2D {
     cy: (b.minY + b.maxY) / 2,
     zoom: clampZoom(Math.min(availW / w, availH / h)),
   }
+}
+
+/**
+ * How an elevation or section looks at the plan: `n` is the way it looks (a unit plan vector), `u` the
+ * drawing's x axis, pointing to the viewer's right (n turned 90° clockwise).
+ */
+export interface ViewFrame {
+  readonly n: Vec2
+  readonly u: Vec2
+}
+
+export function viewFrame(look: Vec2): ViewFrame {
+  const n = norm(look)
+  return { n, u: { x: n.y, y: -n.x } }
+}
+
+/** A plan point at height z, in view space; `far` is how far it lies along the look (larger: farther away). */
+export function toView(f: ViewFrame, p: Vec2, z: number): { x: number; y: number; far: number } {
+  return { x: dot(p, f.u), y: z, far: dot(p, f.n) }
 }
 
 /** The plan area currently visible. */

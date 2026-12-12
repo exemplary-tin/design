@@ -19,13 +19,28 @@ export interface RoomShape {
   centre: Vec2[]
   /** Outline along the inside wall faces. */
   net: Vec2[]
-  holes: { centre: Vec2[]; net: Vec2[] }[]
+  /** The sides of `net`, in order (elevations, M3). */
+  sides: RoomSide[]
+  holes: { centre: Vec2[]; net: Vec2[]; sides: RoomSide[] }[]
   /** mm² along the inside faces, holes taken off. */
   netArea: number
   /** mm² along the centre lines (what a listing's 전용면적 is measured to), holes taken off. */
   centreArea: number
   /** Best spot for the label (pole of inaccessibility of the inside outline). */
   label: Vec2
+}
+
+/**
+ * One straight side of a room's inside outline, from a to b with the room on its left (also round a
+ * hole), so its normal into the room is `perpLeft(b − a)`.
+ */
+export interface RoomSide {
+  a: Vec2
+  b: Vec2
+  /** The wall whose face it is; null for a short connector between two faces met at one corner (a step, a free end, a bevel). */
+  wallId: Id | null
+  /** It runs along a room divider. */
+  separator: boolean
 }
 
 /** Faces smaller than this (centre-line area) are not rooms: slivers between walls. */
@@ -35,6 +50,7 @@ const MITRE_LIMIT = 6
 export function roomShapes(p: Project, levelId: Id = p.levels[0]!.id): RoomShape[] {
   const walls = Object.values(p.walls).filter((w) => w.levelId === levelId && p.nodes[w.a] && p.nodes[w.b])
   const half = new Map(walls.map((w) => [w.id, w.kind === 'separator' ? 0 : w.thickness / 2]))
+  const seps = new Set(walls.filter((w) => w.kind === 'separator').map((w) => w.id))
   const edges: GraphEdge[] = walls.map((w) => ({ id: w.id, a: w.a, b: w.b }))
   const nodes: Record<string, Vec2> = {}
   for (const n of Object.values(p.nodes)) nodes[n.id] = { x: n.x, y: n.y }
@@ -56,8 +72,11 @@ export function roomShapes(p: Project, levelId: Id = p.levels[0]!.id): RoomShape
   }
 
   return rooms.map((f) => {
-    const net = insideOutline(f, nodes, half)
-    const holes = (holesOf.get(f) ?? []).map((h) => ({ centre: h.polygon, net: insideOutline(h, nodes, half) }))
+    const { points: net, sides } = insideOutline(f, nodes, half, seps)
+    const holes = (holesOf.get(f) ?? []).map((h) => {
+      const inside = insideOutline(h, nodes, half, seps)
+      return { centre: h.polygon, net: inside.points, sides: inside.sides }
+    })
     const holeNet = holes.reduce((s, h) => s + Math.abs(signedArea(h.net)), 0)
     const holeCentre = holes.reduce((s, h) => s + Math.abs(signedArea(h.centre)), 0)
     const ring = (poly: Vec2[]): [number, number][] => poly.map((q) => [q.x, q.y])
@@ -66,6 +85,7 @@ export function roomShapes(p: Project, levelId: Id = p.levels[0]!.id): RoomShape
       key: f.halfEdges.map((h) => `${h.edge}:${h.from}`).sort().join('|'),
       centre: f.polygon,
       net,
+      sides,
       holes,
       netArea: Math.max(0, signedArea(net) - holeNet),
       centreArea: Math.max(0, f.area - holeCentre),
@@ -74,11 +94,18 @@ export function roomShapes(p: Project, levelId: Id = p.levels[0]!.id): RoomShape
   })
 }
 
-/** A face's outline moved off the centre lines onto the wall faces on its left. */
-function insideOutline(f: Face, nodes: Record<string, Vec2>, half: Map<string, number>): Vec2[] {
+/**
+ * A face's outline moved off the centre lines onto the wall faces on its left, and its sides: the side
+ * along half-edge k runs from the corner at its start to the corner at its end; where two points were
+ * needed at one node, a connector joins them.
+ */
+function insideOutline(f: Face, nodes: Record<string, Vec2>, half: Map<string, number>, seps: ReadonlySet<string>): { points: Vec2[]; sides: RoomSide[] } {
   const n = f.halfEdges.length
   const out: Vec2[] = []
+  /** Per half-edge: the first and last of the points pushed at its end. */
+  const at: [number, number][] = []
   for (let i = 0; i < n; i++) {
+    const first = out.length
     const h1 = f.halfEdges[i]!
     const h2 = f.halfEdges[(i + 1) % n]!
     const p = nodes[h1.from]!
@@ -95,8 +122,19 @@ function insideOutline(f: Face, nodes: Record<string, Vec2>, half: Map<string, n
     if (corner && dist(corner, q) <= reach) out.push(corner)
     else if (dist(a1, a2) < 0.5) out.push(a1)
     else out.push(a1, a2) // a straight run with a step, a free end turning back, or a too-sharp mitre
+    at.push([first, out.length - 1])
   }
-  return out
+  const sides: RoomSide[] = []
+  for (let i = 0; i < n; i++) {
+    const h = f.halfEdges[i]!
+    const a = out[at[(i - 1 + n) % n]![1]]!
+    const b = out[at[i]![0]]!
+    // A side the corners at its ends have crossed over (a very short wall) has no face left to see.
+    if (dot(sub(b, a), norm(sub(nodes[h.to]!, nodes[h.from]!))) > 0.5) sides.push({ a, b, wallId: h.edge, separator: seps.has(h.edge) })
+    const [k0, k1] = at[i]!
+    if (k1 > k0) sides.push({ a: out[k0]!, b: out[k1]!, wallId: null, separator: false })
+  }
+  return { points: out, sides }
 }
 
 /** Width × depth of a rectangular room's inside outline (the more horizontal side is the width). */
