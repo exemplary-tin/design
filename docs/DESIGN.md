@@ -56,11 +56,10 @@ Facts, not decisions.
 
 - **M3, elevations and sections (D-063).** Talked through on 2026-12-12 (D-064 to D-085). Round 1 (interior
   elevations beside the plan, with D-086 to D-094) is built and passed the owner's check the same day. Round 2 is
-  next and needs its own plan conversation first (D-001): the Section tool and lines (D-067 to D-069, file format
-  6), cut furniture (D-084), automatic dimensions and furniture heights (D-079, D-080), whether to drag in an
-  elevation (D-082), and any fixes from round 1. Seen while building round 1 and mentioned to the owner, not yet
-  decided: when the pane opens the plan keeps its middle, so a room off to one side can end up half hidden (Fit
-  brings it back); in full screen the Properties panel covers the right edge of the elevation.
+  split (D-095): the 2a build plan (dimensions, furniture heights, dragging in the pane, the full-screen fit; D-095
+  to D-104) was approved the same day; it is kept on the build PC and is built in a new session, then tried by the
+  owner. 2b (sections: the Section tool and lines, D-067 to D-069, file format 6; cut furniture, D-084) is planned
+  in its own conversation after that.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
@@ -266,3 +265,23 @@ D-092 · 2026-12-12 · With the elevation full screen, the Properties panel open
 D-093 · 2026-12-12 · Door and window figures in elevation: a door's frame line 40 mm inside the opening; a window frame 50 mm; sliding-door panels overlap 50 mm; folding-door panels about 450 mm wide with a swing mark per pair; a pocket door is one leaf with no mark. Refines D-075. — Recommended in the M3 round 1 plan; approved by the owner.
 
 D-094 · 2026-12-12 · A wall lower than the ceiling in an elevation (a half-height wall) is drawn to its height; what is seen above it waits. — Recommended in the M3 round 1 plan; approved by the owner.
+
+D-095 · 2026-12-12 · Pace for M3 round 2: two parts, each tried on a computer and the iPad before the next (D-017). 2a, on the elevations already in use: dimensions (D-079), furniture heights (D-080), dragging in the elevation pane (D-096) and the full-screen fit (D-098). 2b: sections, meaning the Section tool and lines (D-067 to D-069, file format 6) and cut furniture (D-084), planned in its own conversation after 2a is tried. Supersedes D-085's single round 2. — Recommended in the M3 round 2 conversation; agreed by the owner. 2a helps lay out the study straight away; sections are the largest new piece and reuse 2a's dimension code; problems stay easy to tell apart.
+
+D-096 · 2026-12-12 · Dragging in an elevation (settles D-082): in the Select tool (and in Furniture for pieces), dragging a piece slides it sideways along the wall, live in both views; a hung piece (lifted and not sitting on another piece, like the wall shelf) also moves up and down, changing its Lift; pieces on the floor or sitting on another piece keep their height (the monitor slides along the desk). A window slides sideways and up and down (its sill); a door slides sideways. Dragging on bare wall or empty space pans, a tap selects, one undo step per drag; in drawing tools a drag pans. — Recommended in the M3 round 2 conversation; agreed by the owner. Sliding the desk under the window while watching the monitor against the glass, and lifting the shelf, are what the pane is for (D-070).
+
+D-097 · 2026-12-12 · When the elevation pane opens, closes or is resized, the plan keeps its middle where it was, as built in round 1; a room off to one side can end up partly hidden, and F or Fit brings it back. — The owner's choice, over bringing the room shown in the pane into view.
+
+D-098 · 2026-12-12 · With the elevation full screen and the Properties panel open, the drawing fits into the space left of the panel, so the whole wall stays visible; it fits back to the full width when the panel closes. — Recommended in the M3 round 2 conversation; agreed by the owner. In round 1 the panel covered the right end of the wall.
+
+D-099 · 2026-12-12 · Snapping while sliding in an elevation (Snap on; Alt drags freely): 10 mm steps, and within about 8 px a piece's left edge, right edge or middle snaps to the edges or middle of a door or window on the wall, the room's corners, or another piece's edges, with a thin red guide; up and down in 10 mm steps. — Recommended in the M3 round 2a plan; approved by the owner. "The desk centred under the window" is one drag.
+
+D-100 · 2026-12-12 · An elevation's dimension chains include only the doors and windows on the wall seen square on; one on an angled wall looks narrower there and is dimensioned in that wall's own elevation. Nothing is dimensioned in the room seen past a divider or doorway. — Recommended in the M3 round 2a plan; approved by the owner.
+
+D-101 · 2026-12-12 · An elevation's height chain also includes the top of a wall lower than the ceiling (a half-height wall). — Recommended in the M3 round 2a plan; approved by the owner.
+
+D-102 · 2026-12-12 · Furniture heights (D-080) are drawn beside each piece's right edge, measured from the floor. — Recommended in the M3 round 2a plan; approved by the owner.
+
+D-103 · 2026-12-12 · The Furniture heights switch is saved in the project like "Room inside sizes" (D-032), not as an undo step; older files open with it off, so the file format doesn't change. — Recommended in the M3 round 2a plan; approved by the owner.
+
+D-104 · 2026-12-12 · In full screen the drawing refits beside the Properties panel only while it is as it was fitted; once zoomed or moved, opening Properties leaves it alone. — Recommended in the M3 round 2a plan; approved by the owner.
