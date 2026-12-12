@@ -52,9 +52,9 @@ Facts, not decisions.
 ## Open questions
 
 - **M3, elevations and sections (next, D-063).** Being talked through (D-001). Settled: which elevations and
-  sections exist and how they are picked (D-064 to D-069); the pane and how far an elevation looks (D-070 to D-073).
-  Still to settle: what is drawn and with which line weights; ceiling and floor; dimensions on elevations; working in
-  an elevation; Drawing or Presentation style; the pace of the rounds.
+  sections exist and how they are picked (D-064 to D-069); the pane and how far an elevation looks (D-070 to D-073);
+  what is drawn, line weights, ceiling and floor (D-074 to D-078). Still to settle: dimensions on elevations;
+  working in an elevation; Drawing or Presentation style; the pace of the rounds.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
@@ -218,3 +218,13 @@ D-071 · 2026-12-12 · An "Elevations" button in the top bar, beside Layers, sho
 D-072 · 2026-12-12 · An interior elevation shows a piece of furniture, whole, if any part of it lies in the half of the room nearer the wall in view: the office chair at the desk shows in the desk wall's elevation, the reading armchair against the opposite wall doesn't (it shows in that wall's elevation), a table in the middle of the room shows in all four, a rug as a thin band on the floor. A depth line to drag on the plan can come later if a room needs more or less. — Recommended in the M3 conversation; agreed by the owner. A flat drawing shows everything at full size, so a piece at the far side of the room would cover the wall in view.
 
 D-073 · 2026-12-12 · In an elevation doors are drawn closed (the plan shows their swing); windows show their frame and glass and nothing outside (nothing outside is in the model); a doorway with no door shows the room beyond up to its far wall, as a room divider does (D-066). — Recommended in the M3 conversation; agreed by the owner.
+
+D-074 · 2026-12-12 · Elevations and sections use three line weights. Heavy: what the drawing cuts (the side walls at each end, solid black at their real thickness as in the plan; the floor and ceiling lines). Medium: the edges of the wall in view (a corner, a step), the outlines of doors and windows, columns. Fine: what lies inside them and all furniture (door leaves, glass, drawer fronts, handles, shelves), the weight furniture has in plan. — Recommended in the M3 conversation; agreed by the owner. The usual architectural convention: a black-and-white drawing reads in depth without colour.
+
+D-075 · 2026-12-12 · Doors in elevation: the opening's outline, a frame line just inside it and the leaf; a hinged door has the usual swing mark, two dashed lines from the corners on the handle side meeting at the middle of the hinge side; a double door has two leaves and two marks; a sliding door its panels with a line where they overlap; pocket and folding doors a simple figure each. Windows: a frame and the glass, split in the middle into two sashes when wider than 1200 mm, like an apartment's sliding windows. Window types (sliding, casement, fixed) can come later as a window property. — Recommended in the M3 conversation; agreed by the owner. The model knows a window's size and sill, not how it opens.
+
+D-076 · 2026-12-12 · Furniture in elevations and sections is drawn from its parts, as the plan symbol is (D-044, D-006): each part filled white, nearer parts covering farther ones, so the office chair in front of the desk covers part of its legs and drawer unit. Nothing shows through: unlike the plan (D-053), what is hidden stays hidden; a section line between the chair and the desk shows what the chair hides (D-067). — Recommended in the M3 conversation; agreed by the owner. In an elevation pieces hide each other all the time, and hatching all of it would make the drawing unreadable.
+
+D-077 · 2026-12-12 · The plan's layers (D-032) apply to elevations and sections: a hidden layer isn't drawn there (hiding Furniture leaves the bare walls with their doors and windows) and a locked one can't be picked there. The plan image, notes and grid belong to the plan and never appear in them. — Recommended in the M3 conversation; agreed by the owner.
+
+D-078 · 2026-12-12 · Ceiling and floor: an elevation or section draws the floor at 0 and the ceiling at the height of the room's tallest wall, both as heavy lines (a half-height wall shows its top as a line partway up); nothing above the ceiling or below the floor. A ceiling height per room and dropped ceilings (우물천장) come with the ceiling plan (M5); slabs with the house's floors (D-003). — Recommended in the M3 conversation; agreed by the owner. The model knows wall heights but not slab thickness or the space above the ceiling, and a made-up slab would look like a fact.
