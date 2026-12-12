@@ -53,13 +53,19 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
   every committed edit: graph clean-up, re-attach openings, match rooms, settle furniture).
 - `src/furniture/` — pure: `kit.ts` (the kit of parts: part templates as data, D-036), `catalogue.ts` (the starter
   pieces as data), `build.ts` (a piece's parts at its size and options, smart sizing D-034), `custom.ts` (a custom piece's parts
-  from its outline: top on legs, block or slab, D-039), `symbol.ts` (top-view plan symbols, footprints), `place.ts` (wall snap, what a small piece sits on).
-- `src/geometry/` — pure maths: `vec`, `segment`, `frames` (axis conventions), `grid`, `snap`, `offset`, `clip`,
-  `affine`, `shapes` (stroke clean-up), `outline` (outlines of straight sides and arcs), `rooms` (room shapes and areas), `graph/faces`, `walls/joins` (mitres).
+  from its outline: top on legs, block or slab, D-039), `solid.ts` (a part's 3D corner points), `symbol.ts` (top-view plan
+  symbols, footprints), `colour.ts` (a part's colour in the presentation style), `place.ts` (wall snap, what a small piece sits on).
+- `src/geometry/` — pure maths: `vec`, `segment`, `frames` (axis conventions; view space for elevations: x along, y up),
+  `grid`, `snap`, `offset`, `clip`, `affine`, `shapes` (stroke clean-up), `outline` (outlines of straight sides and arcs),
+  `rooms` (room shapes, areas and sides with their walls), `graph/faces`, `walls/joins` (mitres).
+- `src/views/` — pure, the drawings made from the model besides the plan (M3): `elevation.ts` (each room's elevations and
+  their drawings, cached per project), `figures.ts` (door and window figures), `paint.ts` (what covers what), `hit.ts`
+  (picking in a drawing, tap again for what is behind).
 - `src/derive/` — model → geometry and drawing data, cached per project version (`plan.ts`, `drawing.ts`).
 - `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), `setDisplay` for layer state, image
   opacity and drawing style (saved in the project, not undo steps, D-032), tools and their settings, the piece in hand
-  (`hand`), tool previews (`ghost`), drag preview, selection, file state, notices.
+  (`hand`), tool previews (`ghost`), drag preview, selection, file state, notices, the elevation pane (`elevation`: open,
+  full screen, size, room and wall; UI state each device remembers, not in the project or the history).
 - `src/tools/` — plan tools behind one `Tool` interface: `selectTool`, `wallTool`, `roomTool`, `furnitureTool`
   (place from the catalogue; with nothing in hand, Select limited to furniture), `placeTools` (door and window,
   column, measure, note, set scale, move image); `common.ts` (snap targets, hit tests — both skip hidden
@@ -69,10 +75,12 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
   (PNG/JPG; HEIC and PDF converted).
 - `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (everything drawn), `OptionsBar`,
   `PropertiesPanel`, `CataloguePanel` (furniture), `LayersPanel` (drawing style, show/lock per layer, dimension options), `PlanImageControls` (import, set scale,
-  move, opacity), `fileActions.ts`, bars and dialogs.
+  move, opacity), `fileActions.ts`, bars and dialogs. `Views` (the plan and the elevation pane side by side or stacked,
+  the divider, full screen), `ElevationPane` (room list, ‹ ›, Fit, full screen), `ElevationCanvas` (its own camera:
+  drag pans, pinch and wheel zoom, a tap picks; no keys), `ElevationLayers` (the drawing), `elevationPrefs.ts`.
 - `tests/e2e/` — Playwright specs and helpers. `docs/DESIGN.md` — decisions. `NOTICES.md` — third-party licences
   (texts shipped in `public/licenses/`). `.github/workflows/deploy.yml` — test, build and deploy to Pages.
-- Still to come (see the plan in `docs/DESIGN.md`): `views/` (elevation, section, RCP, site), `three/`.
+- Still to come (see the plan in `docs/DESIGN.md`): in `views/` sections, RCP and site plan; `three/`.
 
 ## Working on this PC
 - Edit files with the editor tools, or Python reading and writing UTF-8. Never with Windows PowerShell's
