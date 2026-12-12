@@ -1,8 +1,8 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { columnOutline } from '../commands/items'
 import { centreLine } from '../commands/walls'
 import { openingSymbol, planDrawing, polylinePath, roomArea } from '../derive/drawing'
-import type { FurniturePart } from '../derive/drawing'
+import type { FurniturePart, HiddenPiece } from '../derive/drawing'
 import { entryOf } from '../furniture/catalogue'
 import type { Slot } from '../furniture/kit'
 import { footprint, pieceSymbol } from '../furniture/symbol'
@@ -141,7 +141,9 @@ export function PlanLayers({ cam, vp }: Props) {
             .map((r) => (
               <path key={r.room.id} className="room-selected" d={polygonPath(r.shape.net) + r.shape.holes.map((h) => polygonPath(h.net)).join('')} fillRule="evenodd" />
             ))}
-        {shown.furniture && <FurnitureParts parts={drawing.furniture} project={project} presentation={view.style === 'presentation'} />}
+        {shown.furniture && (
+          <FurnitureParts parts={drawing.furniture} hidden={drawing.hidden} project={project} presentation={view.style === 'presentation'} zoom={cam.zoom} />
+        )}
         {shown.walls && (
           <>
             <path className="poche" d={drawing.poche} />
@@ -308,23 +310,62 @@ function partColour(f: Furniture | undefined, slot: Slot): string {
   return chosen ? materialColour(chosen) : '#ffffff'
 }
 
+/** The hatch of a hidden piece (D-053): lines this many screen pixels apart, this wide. */
+const HATCH_PX = 6
+const HATCH_LINE_PX = 0.8
+
 /**
  * Furniture in plan (D-044): every part as its top-view outline, lowest first, each filled so higher
  * parts cover lower ones. White in the drawing style, its material colour in the presentation style.
+ * A piece hidden under a higher part shows through it, hatched, drawn right after that part (D-053).
  */
-function FurnitureParts({ parts, project, presentation }: { parts: FurniturePart[]; project: Project; presentation: boolean }) {
+function FurnitureParts(props: { parts: FurniturePart[]; hidden: HiddenPiece[]; project: Project; presentation: boolean; zoom: number }) {
+  const { parts, hidden, project, presentation, zoom } = props
+  const px = 1 / zoom // one screen pixel in plan mm
+  const byCover = new Map<number, HiddenPiece[]>()
+  for (const h of hidden) byCover.set(h.after, [...(byCover.get(h.after) ?? []), h])
   return (
     <g className={presentation ? 'furniture is-presentation' : 'furniture'} data-testid="furniture" data-count={Object.keys(project.furniture).length}>
+      {hidden.length > 0 && (
+        <defs>
+          {/* Black with light lines: in a mask, the black hides the hidden piece's own lower lines. */}
+          <pattern id="hidden-hatch" patternUnits="userSpaceOnUse" width={HATCH_PX * px} height={HATCH_PX * px} patternTransform="rotate(-45)">
+            <rect width={HATCH_PX * px} height={HATCH_PX * px} fill="black" />
+            <path d={`M${(HATCH_PX / 2) * px} 0V${HATCH_PX * px}`} stroke="#b3b3b3" strokeWidth={HATCH_LINE_PX * px} />
+          </pattern>
+        </defs>
+      )}
       {parts.map((part, i) => (
-        <path
-          key={`${part.id}:${i}`}
-          className={part.dashed ? 'furn is-dashed' : 'furn'}
-          data-piece={part.id}
-          d={polygonPath(part.outline)}
-          style={presentation ? { fill: partColour(project.furniture[part.id], part.slot) } : undefined}
-        />
+        <Fragment key={`${part.id}:${i}`}>
+          <path
+            className={part.dashed ? 'furn is-dashed' : 'furn'}
+            data-piece={part.id}
+            d={polygonPath(part.outline)}
+            style={presentation ? { fill: partColour(project.furniture[part.id], part.slot) } : undefined}
+          />
+          {byCover.get(i)?.map((h, k) => <HiddenView key={`${h.id}:${k}`} h={h} maskId={`hidden-${i}-${k}`} px={px} />)}
+        </Fragment>
       ))}
     </g>
+  )
+}
+
+/**
+ * A hidden piece inside the part over it (D-053): grey wherever the mask is light — the piece's own top
+ * view (higher parts hiding its lower lines), outlines in full, the hatch lighter — and never on the
+ * covering part's edge, which stays as it is drawn.
+ */
+function HiddenView({ h, maskId, px }: { h: HiddenPiece; maskId: string; px: number }) {
+  return (
+    <>
+      <mask id={maskId}>
+        {h.view.map((o, j) => (
+          <path key={j} d={polygonPath(o)} fill="url(#hidden-hatch)" stroke="white" strokeWidth={0.9 * px} strokeLinejoin="round" />
+        ))}
+        <path d={polygonPath(h.cover)} fill="none" stroke="black" strokeWidth={2.2 * px} strokeLinejoin="round" />
+      </mask>
+      <path className="furn-hidden" data-testid="furniture-hidden" data-piece={h.id} d={polygonPath(h.cover)} mask={`url(#${maskId})`} />
+    </>
   )
 }
 

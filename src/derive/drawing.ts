@@ -1,7 +1,9 @@
+import { withChildren } from '../commands/furniture'
 import { columnOutline } from '../commands/items'
+import { entryOf } from '../furniture/catalogue'
 import { pieceSymbol } from '../furniture/symbol'
 import type { Slot } from '../furniture/kit'
-import { clipToSlab } from '../geometry/clip'
+import { clipToSlab, overlapArea } from '../geometry/clip'
 import { components, findFaces } from '../geometry/graph/faces'
 import { rectangleSize, roomShapes, simplify } from '../geometry/rooms'
 import type { RoomShape } from '../geometry/rooms'
@@ -67,6 +69,21 @@ export interface FurniturePart {
   dashed: boolean
 }
 
+/**
+ * A piece hidden under a higher part of another piece (D-053): a tower under a desk top. It is drawn
+ * hatched inside that part's outline, right after the part, so what stands higher still covers it.
+ */
+export interface HiddenPiece {
+  /** The hidden piece. */
+  id: Id
+  /** Its own top view: its parts' outlines, lowest top first. */
+  view: Vec2[][]
+  /** The part over it (of another piece): the hatch is drawn inside this outline. */
+  cover: Vec2[]
+  /** That part's index in `furniture`. */
+  after: number
+}
+
 export interface PlanDrawing {
   poche: string
   openings: OpeningSymbol[]
@@ -75,6 +92,8 @@ export interface PlanDrawing {
   outside: DimLine[]
   /** Every part of every piece of furniture, lowest top first (so higher parts cover lower ones). */
   furniture: FurniturePart[]
+  /** Pieces that show through what covers them, each once per covering part (D-053). */
+  hidden: HiddenPiece[]
 }
 
 const cache = new WeakMap<Project, PlanDrawing>()
@@ -132,7 +151,8 @@ function build(p: Project): PlanDrawing {
   const columns = Object.values(p.columns).map((c) => ({ id: c.id, outline: columnOutline(c) }))
   for (const c of columns) pieces.push(polygonPath(c.outline))
 
-  return { poche: pieces.join(''), openings, rooms, columns, outside: outsideDims(p), furniture: furnitureParts(p) }
+  const furniture = furnitureParts(p)
+  return { poche: pieces.join(''), openings, rooms, columns, outside: outsideDims(p), furniture, hidden: hiddenPieces(p, furniture) }
 }
 
 /** Every furniture part, sorted by the height of its top; the ones above the cut plane last. */
@@ -144,6 +164,42 @@ function furnitureParts(p: Project): FurniturePart[] {
   }
   return out.sort((a, b) => Number(a.dashed) - Number(b.dashed) || a.top - b.top)
 }
+
+/** Pieces that only touch don't hide each other: they have to overlap by more than this, mm². */
+const MIN_OVERLAP = 400
+
+/**
+ * What shows through (D-053): every piece drawn as a top view, except a rug, under each higher part of
+ * another piece that covers it — but not under what sits on it (a desk under its monitor). Parts above
+ * the cut plane cover nothing.
+ */
+function hiddenPieces(p: Project, parts: readonly FurniturePart[]): HiddenPiece[] {
+  const out: HiddenPiece[] = []
+  for (const f of Object.values(p.furniture ?? {})) {
+    const s = pieceSymbol(f)
+    if (s.dashed || s.parts.length === 0 || entryOf(f.type).category === 'rugs') continue
+    const view = s.parts.map((o) => o.outline)
+    const top = Math.max(...s.parts.map((o) => o.top))
+    const box = boundsOf(view.flat())
+    const carried = new Set(withChildren(p, [f.id]))
+    parts.forEach((part, i) => {
+      if (part.dashed || part.top <= top + 0.5 || carried.has(part.id)) return
+      if (!boundsMeet(box, boundsOf(part.outline))) return
+      if (view.every((o) => overlapArea(o, part.outline) < MIN_OVERLAP)) return
+      out.push({ id: f.id, view, cover: part.outline, after: i })
+    })
+  }
+  return out
+}
+
+function boundsOf(pts: readonly Vec2[]) {
+  const xs = pts.map((q) => q.x)
+  const ys = pts.map((q) => q.y)
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) }
+}
+
+const boundsMeet = (a: ReturnType<typeof boundsOf>, b: ReturnType<typeof boundsOf>) =>
+  a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY
 
 /** The automatic label spot moved by the room's label offset, if it is still on the floor (D-037). */
 export function labelSpot(room: Room, shape: RoomShape): Vec2 {

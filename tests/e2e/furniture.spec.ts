@@ -154,6 +154,9 @@ test('a tower set under a desk stays there; tapping again picks it from under th
   const tower = await pieceOf(page, 'tower')
   expect(tower).toMatchObject({ elevation: 0 })
   expect(tower.on).toBeUndefined()
+  // Under the desk top it shows through, hatched (D-053).
+  const hatched = page.locator(`[data-testid="furniture-hidden"][data-piece="${tower.id}"]`)
+  await expect(hatched).toHaveCount(1)
 
   const tap = (x: number, y: number) => (isMobile ? fingerTap(page, x, y) : clickPlan(page, x, y))
   const drag = (a: [number, number], b: [number, number]) => (isMobile ? fingerDrag(page, a, b) : mouseDrag(page, a, b))
@@ -172,6 +175,8 @@ test('a tower set under a desk stays there; tapping again picks it from under th
   expect(await pieceOf(page, 'tower')).toMatchObject({ y: 1700, elevation: 0 })
   await drag([2900, 1700], [2900, 2300])
   expect(await pieceOf(page, 'tower')).toMatchObject({ y: 2300, on: desk.id, elevation: 740 })
+  // On the desk nothing is hidden: not the tower, nor the desk under it.
+  await expect(page.getByTestId('furniture-hidden')).toHaveCount(0)
 })
 
 test('on the iPad: turn buttons, materials and the presentation style; all kept after a reload', async ({ page, isMobile }) => {

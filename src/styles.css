@@ -1333,6 +1333,13 @@ button:disabled,
   fill-opacity: 0.35;
 }
 
+/* A piece hidden under a higher one (D-053): grey lines and a lighter hatch, shown through a mask. */
+.furn-hidden {
+  fill: #767676;
+  stroke: none;
+  pointer-events: none;
+}
+
 .furn-ghost path {
   fill: rgb(255 255 255 / 0.75);
   stroke: var(--accent);

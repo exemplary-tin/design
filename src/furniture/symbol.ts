@@ -1,4 +1,5 @@
 import { isDraft } from 'immer'
+import { convexHull } from '../geometry/clip'
 import { add, rotate } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import type { Furniture, Id } from '../model/types'
@@ -113,25 +114,6 @@ function place(v: Vec3, p: Part): Vec3 {
     y = q.y
   }
   return { x, y, z }
-}
-
-/** Convex hull (counter-clockwise), Andrew's monotone chain. */
-export function convexHull(points: readonly Vec2[]): Vec2[] {
-  const pts = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
-  if (pts.length < 3) return pts
-  const cross = (o: Vec2, a: Vec2, b: Vec2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
-  const lower: Vec2[] = []
-  for (const p of pts) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <= 0) lower.pop()
-    lower.push(p)
-  }
-  const upper: Vec2[] = []
-  for (let i = pts.length - 1; i >= 0; i--) {
-    const p = pts[i]!
-    while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <= 0) upper.pop()
-    upper.push(p)
-  }
-  return [...lower.slice(0, -1), ...upper.slice(0, -1)]
 }
 
 /** A part seen from above, in the piece's frame. */

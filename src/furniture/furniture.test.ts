@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { addFurniture, deleteFurniture, duplicateFurniture, moveFurniture, newPiece, resizeFurniture, resizeSide, setPose, turnItems, updateFurniture } from '../commands/furniture'
 import { normalize } from '../commands/normalize'
 import { addWallPath } from '../commands/walls'
+import { planDrawing } from '../derive/drawing'
 import { createProject } from '../model/project'
 import { furnitureStackAt } from '../tools/common'
 import type { Project } from '../model/types'
@@ -374,5 +375,67 @@ describe('the plan symbol (D-044)', () => {
     const [shelf, bookcase] = ['wall-shelf', 'bookcase'].map((t) => pieceSymbol(Object.values(p.furniture).find((f) => f.type === t)!))
     expect(shelf!.dashed).toBe(true)
     expect(bookcase!.dashed).toBe(false)
+  })
+})
+
+describe('what a desk hides shows through (D-053)', () => {
+  /** A desk against the north wall with a tower and a drawer unit under it, a chair tucked in, a monitor on it, a rug and a wall shelf. */
+  function study() {
+    let p = room()
+    const ids: Record<string, string> = {}
+    const put = (type: string, x: number, y: number, rotation = 0) => {
+      p = edit(p, (d) => {
+        ids[type] = addFurniture(d, newPiece(type, { x, y, rotation }))
+      })
+    }
+    put('rug', 2000, 2000)
+    put('desk', 2000, 2550)
+    // Clear of the chair's arms (x 1690…1750 and 2250…2310).
+    put('tower', 2450, 2550)
+    p = edit(p, (d) => updateFurniture(d, ids.tower!, { elevation: 0 }))
+    put('drawers', 1450, 2550)
+    put('office-chair', 2000, 2200, 180)
+    put('monitor', 2000, 2750)
+    put('wall-shelf', 2000, 2775)
+    return { p, ids }
+  }
+
+  it('a tower and a drawer unit under the desk top show through it; the chair, the rug and the desk do not', () => {
+    const { p, ids } = study()
+    expect(p.furniture[ids.monitor!]!.on).toBe(ids.desk)
+    const d = planDrawing(p)
+    expect(new Set(d.hidden.map((h) => h.id))).toEqual(new Set([ids.tower, ids.drawers]))
+    // Each is drawn right after the desk top, inside its outline.
+    for (const h of d.hidden) {
+      const cover = d.furniture[h.after]!
+      expect(cover.id).toBe(ids.desk)
+      expect(cover.top).toBe(740)
+      expect(h.cover).toBe(cover.outline)
+    }
+    // The hatch comes before what stands on the desk, so the monitor stays clean.
+    const monitorFirst = d.furniture.findIndex((part) => part.id === ids.monitor)
+    expect(Math.max(...d.hidden.map((h) => h.after))).toBeLessThan(monitorFirst)
+  })
+
+  it('a tower on the desk, or out from under it, shows nothing through', () => {
+    const { p, ids } = study()
+    const lifted = edit(p, (d) => updateFurniture(d, ids.tower!, { elevation: 740, on: ids.desk }))
+    expect(planDrawing(lifted).hidden.map((h) => h.id)).not.toContain(ids.tower)
+    expect(planDrawing(lifted).hidden.map((h) => h.id)).not.toContain(ids.desk)
+    const out = edit(p, (d) => moveFurniture(d, [ids.tower!], { x: 0, y: -900 }))
+    expect(planDrawing(out).hidden.map((h) => h.id)).not.toContain(ids.tower)
+  })
+
+  it('pieces that only touch don’t hide each other; a low cabinet pushed into a desk shows the desk where they clash', () => {
+    let p = room()
+    let desk = ''
+    p = edit(p, (d) => {
+      desk = addFurniture(d, newPiece('desk', { x: 2000, y: 1500, rotation: 0 }))
+      addFurniture(d, newPiece('cabinet', { x: 2700 + 400, y: 1500, rotation: 0 })) // its left side on the desk's right end
+    })
+    expect(planDrawing(p).hidden).toEqual([])
+    const cabinet = Object.values(p.furniture).find((f) => f.type === 'cabinet')!.id
+    const clash = edit(p, (d) => moveFurniture(d, [cabinet], { x: -200, y: 0 }))
+    expect(new Set(planDrawing(clash).hidden.map((h) => h.id))).toEqual(new Set([desk]))
   })
 })
