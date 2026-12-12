@@ -3,9 +3,9 @@ import { columnOutline } from '../commands/items'
 import { centreLine } from '../commands/walls'
 import { openingSymbol, planDrawing, polylinePath, roomArea } from '../derive/drawing'
 import type { FurniturePart, HiddenPiece } from '../derive/drawing'
-import { entryOf } from '../furniture/catalogue'
+import { slotsOf } from '../furniture/catalogue'
 import type { Slot } from '../furniture/kit'
-import { footprint, pieceSymbol } from '../furniture/symbol'
+import { pieceOutline, pieceSymbol } from '../furniture/symbol'
 import { separatorLines, wallGeometry } from '../derive/plan'
 import { compose, imageToPlan, svgMatrix } from '../geometry/affine'
 import type { Affine } from '../geometry/affine'
@@ -16,9 +16,10 @@ import type { Rect } from '../geometry/segment'
 import type { SnapResult } from '../geometry/snap'
 import { add, dist, norm, perpLeft, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
+import { arcOf, outlinePolygon } from '../geometry/outline'
 import { computeWallGeometry, polygonPath } from '../geometry/walls/joins'
 import { materialColour } from '../model/project'
-import type { Furniture, MaterialId, Note, Project, Underlay, Wall, WallNode } from '../model/types'
+import type { Furniture, MaterialId, Note, Outline, Project, Underlay, Wall, WallNode } from '../model/types'
 import { m2ToPyeong, mm2ToM2 } from '../model/units'
 import { useEditor } from '../store/editor'
 import { resizable, sideHandles } from '../tools/selectTool'
@@ -63,6 +64,7 @@ export function PlanLayers({ cam, vp }: Props) {
   const openingSettings = useEditor((s) => s.opening)
   const columnSettings = useEditor((s) => s.column)
   const noteColor = useEditor((s) => s.note.color)
+  const sketchCard = useEditor((s) => s.sketch)
   const geometry = wallGeometry(project)
   const drawing = planDrawing(project)
   const seps = separatorLines(project)
@@ -120,7 +122,7 @@ export function PlanLayers({ cam, vp }: Props) {
       : null
   const outlineOf = (id: string) => {
     const f = project.furniture[id]
-    if (f) return footprint(f)
+    if (f) return pieceOutline(f)
     return geometry.get(id)?.polygon ?? drawing.openings.find((o) => o.id === id)?.outline ?? drawing.columns.find((c) => c.id === id)?.outline
   }
   const tool = useEditor((s) => s.tool)
@@ -202,6 +204,8 @@ export function PlanLayers({ cam, vp }: Props) {
         {ghost?.kind === 'furniture' && <FurnitureGhost piece={ghost.piece} />}
         {ghost?.kind === 'rect' && <path className="ghost-outline" d={polygonPath([ghost.a, { x: ghost.b.x, y: ghost.a.y }, ghost.b, { x: ghost.a.x, y: ghost.b.y }])} />}
         {ghost?.kind === 'stroke' && ghost.points.length > 1 && <path className={`note-stroke note-${noteColor}`} d={polylinePath([{ points: ghost.points }])} />}
+        {ghost?.kind === 'sketch' && ghost.points.length > 1 && <path className="sketch-stroke" data-testid="sketch-stroke" d={polylinePath([{ points: ghost.points }])} />}
+        {sketchCard && <path className="sketch-outline" data-testid="sketch-outline" d={polygonPath(outlinePolygon(sketchCard.clean.outline))} />}
       </g>
 
       {(shown.walls ? drawing.rooms : []).map((r) => {
@@ -270,6 +274,7 @@ export function PlanLayers({ cam, vp }: Props) {
         </g>
       )}
       {box && <SelectionBox box={box} toScreen={toScreen} />}
+      {sketchCard && <SketchSizes o={sketchCard.clean.outline} toScreen={toScreen} />}
       {ghost?.kind === 'rect' && <RectSize a={ghost.a} b={ghost.b} typed={ghost.typed} toScreen={toScreen} />}
       {ghost?.kind === 'dimension' && <DimGhost g={ghost} toScreen={toScreen} />}
       {ghost?.kind === 'calibrate' && <CalibrateGhost a={ghost.a} cursor={ghost.cursor} toScreen={toScreen} />}
@@ -306,7 +311,7 @@ export function PlanLayers({ cam, vp }: Props) {
 /** The colour a part is tinted with in the presentation style (D-041, D-045). */
 function partColour(f: Furniture | undefined, slot: Slot): string {
   if (slot !== 'main' && slot !== 'frame' && slot !== 'fabric') return materialColour(slot)
-  const chosen: MaterialId | undefined = f?.materials[slot] ?? (f ? entryOf(f.type).slots[slot]?.default : undefined)
+  const chosen: MaterialId | undefined = f?.materials[slot] ?? (f ? slotsOf(f)[slot]?.default : undefined)
   return chosen ? materialColour(chosen) : '#ffffff'
 }
 
@@ -505,6 +510,58 @@ function SnapMark({ snap, toScreen }: { snap: SnapResult; toScreen: (p: Vec2) =>
 }
 
 /** The length of the wall being drawn, beside it; the typed value while typing. */
+/** A sketch's side lengths and arc radii while the card waits (D-057); none for a stroke kept as drawn. */
+function SketchSizes({ o, toScreen }: { o: Outline; toScreen: (p: Vec2) => Vec2 }) {
+  const n = o.points.length
+  if (n > 16) return null
+  if (n === 4 && o.bulge.every((b) => b > 0)) {
+    // An oval: its length and width, in the middle.
+    const [p0, p1, p2] = o.points as [Vec2, Vec2, Vec2]
+    const c = scale(add(p0, p2), 0.5)
+    const along = dist(scale(add(p0, p1), 0.5), c) + o.bulge[0]!
+    const across = dist(scale(add(p1, p2), 0.5), c) + o.bulge[1]!
+    const text = `${fmt.format(Math.round(2 * along))} × ${fmt.format(Math.round(2 * across))}`
+    const at = toScreen(c)
+    const w = text.length * 7.4 + 14
+    return (
+      <g className="len-label" data-testid="length-label">
+        <rect x={at.x - w / 2} y={at.y - 11} width={w} height={22} rx={11} />
+        <text x={at.x} y={at.y + 4.5} textAnchor="middle">
+          {text}
+        </text>
+      </g>
+    )
+  }
+  return (
+    <g className="sketch-sizes">
+      {o.points.map((a, i) => {
+        const b = o.points[(i + 1) % n]!
+        const bulge = o.bulge[i] ?? 0
+        if (bulge === 0) return <LengthLabel key={i} from={toScreen(a)} to={toScreen(b)} mm={dist(a, b)} typed="" />
+        const arc = arcOf(a, b, bulge)
+        if (!arc) return null
+        // The middle of the arc, and the label just outside it.
+        const d = norm(sub(b, a))
+        const right = { x: d.y, y: -d.x }
+        const m = toScreen(add(scale(add(a, b), 0.5), scale(right, bulge)))
+        const out = norm({ x: right.x, y: -right.y })
+        const text = n === 2 ? `⌀ ${fmt.format(Math.round(2 * arc.radius))}` : `R ${fmt.format(Math.round(arc.radius))}`
+        const w = text.length * 7.4 + 14
+        const at = { x: m.x + out.x * 18, y: m.y + out.y * 18 }
+        if (n === 2 && i === 1) return null
+        return (
+          <g key={i} className="len-label" data-testid="length-label">
+            <rect x={at.x - w / 2} y={at.y - 11} width={w} height={22} rx={11} />
+            <text x={at.x} y={at.y + 4.5} textAnchor="middle">
+              {text}
+            </text>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 function LengthLabel({ from, to, mm, typed }: { from: Vec2; to: Vec2; mm: number; typed: string }) {
   if (dist(from, to) < 24 && !typed) return null
   const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }

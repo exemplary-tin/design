@@ -4,6 +4,8 @@ import { create } from 'zustand'
 import { isEditable, layerOf } from '../commands/layers'
 import { normalize } from '../commands/normalize'
 import type { WallReference, WallSide } from '../commands/walls'
+import type { SketchMatch } from '../furniture/match'
+import type { CleanSketch } from '../furniture/sketch'
 import type { Rect } from '../geometry/segment'
 import type { SnapResult } from '../geometry/snap'
 import type { Vec2 } from '../geometry/vec'
@@ -67,6 +69,14 @@ export type Ghost =
   | { kind: 'text'; at: Vec2 }
   /** The piece about to be placed, where it would go (snapped). */
   | { kind: 'furniture'; piece: Furniture }
+  /** A furniture sketch being drawn (D-054). */
+  | { kind: 'sketch'; points: Vec2[] }
+
+/** After a sketch (D-057): the tidied outline and the catalogue pieces that match it, waiting for a choice. */
+export interface SketchCard {
+  clean: CleanSketch
+  matches: SketchMatch[]
+}
 
 /** The chain of walls being drawn, before it is committed. */
 export interface WallDraft {
@@ -116,6 +126,10 @@ export interface EditorState {
   note: NoteSettings
   /** The Furniture tool: the piece picked in the catalogue, waiting to be placed. */
   hand: FurnitureHand | null
+  /** The Sketch tile is picked (D-054): the Pencil or the mouse sketches furniture. */
+  sketching: boolean
+  /** The card after a sketch, while it waits for a choice. */
+  sketch: SketchCard | null
   /** The catalogue panel is folded away. */
   catalogueFolded: boolean
   ghost: Ghost | null
@@ -155,6 +169,8 @@ export interface EditorState {
   setColumn(settings: Partial<ColumnSettings>): void
   setNote(settings: Partial<NoteSettings>): void
   setHand(hand: FurnitureHand | null): void
+  setSketching(on: boolean): void
+  setSketch(card: SketchCard | null): void
   setCatalogueFolded(folded: boolean): void
   setGhost(ghost: Ghost | null): void
   setCalibration(c: EditorState['calibration']): void
@@ -191,6 +207,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
   column: { round: false, width: 400, depth: 400 },
   note: { mode: 'pen', color: 'red' },
   hand: null,
+  sketching: false,
+  sketch: null,
   catalogueFolded: false,
   ghost: null,
   calibration: null,
@@ -288,6 +306,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
       ghost: null,
       calibration: null,
       hand: null,
+      sketching: false,
+      sketch: null,
       // Select keeps the selection; the Furniture tool keeps the furniture in it (D-043).
       selection: tool === 'select' ? selection : tool === 'furniture' ? selection.filter((id) => project.furniture[id]) : [],
     })
@@ -311,7 +331,14 @@ export const useEditor = create<EditorState>()((set, get) => ({
     set((s) => ({ note: { ...s.note, ...settings } }))
   },
   setHand(hand) {
-    set({ hand, ghost: null })
+    // Picking a catalogue piece puts the sketch pencil down (D-054).
+    set(hand ? { hand, ghost: null, sketching: false, sketch: null } : { hand, ghost: null })
+  },
+  setSketching(sketching) {
+    set({ sketching, sketch: null, hand: null, ghost: null })
+  },
+  setSketch(sketch) {
+    set({ sketch })
   },
   setCatalogueFolded(catalogueFolded) {
     set({ catalogueFolded })
@@ -357,6 +384,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
       hover: null,
       ghost: null,
       hand: null,
+      sketching: false,
+      sketch: null,
       calibration: null,
       file,
       unsavedSince,

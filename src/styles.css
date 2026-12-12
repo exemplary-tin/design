@@ -1460,6 +1460,114 @@ button:disabled,
   font-size: 14px;
 }
 
+/* Sketching furniture (D-054, D-057) */
+.sketch-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-color: var(--rule);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.sketch-tile > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sketch-tile[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: rgb(210 69 43 / 0.06);
+}
+
+.sketch-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sketch-stroke {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.sketch-outline {
+  fill: rgb(210 69 43 / 0.08);
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.sketch-card {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 12px 14px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+  transform: translateX(-50%);
+}
+
+.sketch-card h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.sketch-size {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.sketch-matches {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.sketch-matches .piece-btn {
+  width: 104px;
+}
+
+.sketch-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sketch-cancel {
+  margin-left: auto;
+}
+
 /* Materials (D-041, D-045) */
 .material-row {
   display: flex;

@@ -13,6 +13,7 @@ import { CalibrateDialog } from './ui/PlanImageControls'
 import { LayersPanel } from './ui/LayersPanel'
 import { OptionsBar } from './ui/OptionsBar'
 import { CataloguePanel } from './ui/CataloguePanel'
+import { SketchCard } from './ui/SketchCard'
 
 const coord = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
@@ -91,6 +92,7 @@ export function App() {
           <div className="plan-wrap">
             <PlanCanvas onCursor={setCursor} />
             {tool === 'furniture' && <CataloguePanel />}
+            {tool === 'furniture' && <SketchCard />}
             {(tool === 'select' || tool === 'furniture') && <PropertiesPanel />}
             <NoticeToast />
             {layers && <LayersPanel onClose={() => setLayers(false)} />}

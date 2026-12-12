@@ -3,6 +3,7 @@ import { buildEntry } from '../furniture/build'
 import { CATEGORIES, searchCatalogue } from '../furniture/catalogue'
 import type { CatalogueEntry, Category } from '../furniture/catalogue'
 import { topView } from '../furniture/symbol'
+import { rotate } from '../geometry/vec'
 import { polygonPath } from '../geometry/walls/joins'
 import { useEditor } from '../store/editor'
 
@@ -20,13 +21,45 @@ function thumbPaths(e: CatalogueEntry): string[] {
   return t
 }
 
-function Thumb({ entry }: { entry: CatalogueEntry }) {
-  const { w, d } = entry.size
+/**
+ * A piece seen from above: at its default size, or at a size, with choices and turned as it will be
+ * placed (a match for a sketch).
+ */
+export function Thumb({
+  entry,
+  size,
+  options,
+  rotation = 0,
+}: {
+  entry: CatalogueEntry
+  size?: { w: number; d: number }
+  options?: Record<string, string>
+  rotation?: number
+}) {
+  const { w, d } = size ?? entry.size
+  if (size || options || rotation) {
+    // Turned about its middle, then fitted: plan y up, so the SVG is flipped.
+    const outlines = topView(buildEntry(entry, w, d, entry.size.h, options ?? {})).map((o) => o.outline.map((q) => rotate({ x: q.x - w / 2, y: q.y - d / 2 }, rotation)))
+    const all = outlines.flat()
+    const [x0, x1] = [Math.min(...all.map((q) => q.x)), Math.max(...all.map((q) => q.x))]
+    const [y0, y1] = [Math.min(...all.map((q) => q.y)), Math.max(...all.map((q) => q.y))]
+    const pad = Math.max(x1 - x0, y1 - y0) * 0.06
+    return (
+      <svg className="piece-thumb" viewBox={`${x0 - pad} ${-y1 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`} aria-hidden="true">
+        <g transform="matrix(1 0 0 -1 0 0)">
+          {outlines.map((o, i) => (
+            <path key={i} d={polygonPath(o)} />
+          ))}
+        </g>
+      </svg>
+    )
+  }
   const pad = Math.max(w, d) * 0.06
+  const paths = thumbPaths(entry)
   return (
     <svg className="piece-thumb" viewBox={`${-pad} ${-pad} ${w + 2 * pad} ${d + 2 * pad}`} aria-hidden="true">
       <g transform={`matrix(1 0 0 -1 0 ${d})`}>
-        {thumbPaths(entry).map((path, i) => (
+        {paths.map((path, i) => (
           <path key={i} d={path} />
         ))}
       </g>
@@ -36,15 +69,17 @@ function Thumb({ entry }: { entry: CatalogueEntry }) {
 
 /**
  * The furniture catalogue (D-043, D-035): categories and a name search. Tap a piece to pick it, then
- * tap the plan to put it down; tap it again to put it back. Folds away to a tab.
+ * tap the plan to put it down; tap it again to put it back. Folds away to a tab. The Sketch tile at the
+ * top picks up the sketch pencil instead (D-054).
  */
 export function CataloguePanel() {
   const hand = useEditor((s) => s.hand)
+  const sketching = useEditor((s) => s.sketching)
   const folded = useEditor((s) => s.catalogueFolded)
   const [text, setText] = useState('')
   const [category, setCategory] = useState<Category | null>(null)
   const entries = useMemo(() => searchCatalogue(text, category), [text, category])
-  const { setHand, setCatalogueFolded, select } = useEditor.getState()
+  const { setHand, setSketching, setCatalogueFolded, select } = useEditor.getState()
 
   if (folded) {
     return (
@@ -60,6 +95,12 @@ export function CataloguePanel() {
     // On a narrow screen (an iPad upright) the panel folds away, so the plan is free to tap.
     if (window.matchMedia('(max-width: 1000px)').matches) setCatalogueFolded(true)
   }
+  const sketch = () => {
+    if (sketching) return setSketching(false)
+    select([])
+    setSketching(true)
+    if (window.matchMedia('(max-width: 1000px)').matches) setCatalogueFolded(true)
+  }
   return (
     <aside className="catalogue" aria-label="Furniture catalogue" data-testid="catalogue">
       <div className="popover-head">
@@ -68,6 +109,15 @@ export function CataloguePanel() {
           ‹
         </button>
       </div>
+      <button type="button" className="sketch-tile" aria-pressed={sketching} data-testid="sketch-tile" onClick={sketch}>
+        <svg className="sketch-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20l1-4L16 5l3 3L8 19z M14 7l3 3" />
+        </svg>
+        <span>
+          <span className="piece-name">Sketch</span>
+          <span className="piece-size">Draw a piece’s outline</span>
+        </span>
+      </button>
       <input
         className="text-input catalogue-search"
         type="search"

@@ -1,6 +1,12 @@
 import { addFurniture, duplicateFurniture, newPiece } from '../commands/furniture'
 import { entryOf } from '../furniture/catalogue'
+import { CUSTOM_KINDS } from '../furniture/custom'
+import type { CustomKind } from '../furniture/custom'
+import { customPiece, matchCatalogue, matchedPiece } from '../furniture/match'
+import type { SketchMatch } from '../furniture/match'
 import { normalizeAngle, supportAt, wallFaces, wallReach, wallSnap } from '../furniture/place'
+import { MIN_STROKE_PX, cleanSketch } from '../furniture/sketch'
+import { pathLength } from '../geometry/shapes'
 import type { Vec2 } from '../geometry/vec'
 import type { Furniture } from '../model/types'
 import { snapActive, useEditor } from '../store/editor'
@@ -12,6 +18,9 @@ import type { Tool, ToolPointer } from './types'
  * (flush against a wall it comes near, D-040; on a desk if it is small) and selected; one piece per
  * pick. Q and E turn it before it goes down. With nothing picked, the tool works like Select but picks
  * only furniture, so walls can't be moved by accident.
+ *
+ * With the Sketch tile picked (D-054), the Pencil or the mouse draws a piece's outline instead and a
+ * finger moves the view; when the stroke ends, a card offers what to make of it (D-057).
  */
 
 const snapOn = () => snapActive(useEditor.getState())
@@ -21,6 +30,8 @@ const step = (v: number) => (snapOn() ? Math.round(v / 10) * 10 : Math.round(v))
 let lastAt: Vec2 | null = null
 let lastZoom = 1
 let placing = false
+/** The sketch stroke being drawn, plan mm. */
+let stroke: Vec2[] | null = null
 
 /** The picked piece as it would be placed with its centre near `at`, seen at `zoom`. */
 export function pieceAt(at: Vec2, zoom: number): Furniture | null {
@@ -66,9 +77,46 @@ function place(at: Vec2, zoom: number) {
   if (id) s.select([id])
 }
 
+/** The stroke is done: tidy it and offer what it could be (or say why nothing came of it). */
+function finishSketch(points: Vec2[], zoom: number) {
+  const s = useEditor.getState()
+  s.setGhost(null)
+  const clean = cleanSketch(points, { zoom, snap: snapOn(), faces: wallFaces(s.project) })
+  if (!clean) {
+    s.setSketch(null)
+    if (pathLength(points) * zoom >= 2 * MIN_STROKE_PX) s.notify({ kind: 'info', text: 'Draw right round the piece, in one stroke, to sketch it.' })
+    return
+  }
+  s.setSketch({ clean, matches: matchCatalogue(clean) })
+}
+
+/** Make the sketch into a catalogue piece or a custom piece (D-057): one undo step, the new piece selected. */
+export function placeSketch(choice: { match: SketchMatch } | { kind: CustomKind }) {
+  const s = useEditor.getState()
+  const card = s.sketch
+  if (!card) return
+  const piece = 'match' in choice ? matchedPiece(choice.match) : customPiece(card.clean, choice.kind)
+  const label = 'match' in choice ? choice.match.label : CUSTOM_KINDS.find((k) => k.id === choice.kind)!.label
+  let id = ''
+  s.commit(`Add ${label.toLowerCase()}`, (p) => {
+    id = addFurniture(p, piece)
+  })
+  s.setSketch(null)
+  if (id) s.select([id])
+}
+
 export const furnitureTool: Tool = {
   down(e: ToolPointer) {
     const s = useEditor.getState()
+    if (s.sketching && !s.hand) {
+      // A finger moves the view; the Pencil or the mouse sketches (D-054). A new stroke replaces the card.
+      if (e.type === 'touch') return false
+      if (e.type === 'pen') s.notePen()
+      stroke = [e.plan]
+      s.setSketch(null)
+      s.setGhost({ kind: 'sketch', points: stroke })
+      return true
+    }
     if (!s.hand) return selectTool.down(e)
     if (e.type === 'pen') s.notePen()
     placing = true
@@ -76,19 +124,30 @@ export const furnitureTool: Tool = {
     return true
   },
   move(e) {
-    if (placing) show(e.plan, e.zoom)
+    if (stroke) {
+      stroke = [...stroke, e.plan]
+      useEditor.getState().setGhost({ kind: 'sketch', points: stroke })
+    } else if (placing) show(e.plan, e.zoom)
     else selectTool.move(e)
   },
   up(e) {
+    if (stroke) {
+      const points = [...stroke, e.plan]
+      stroke = null
+      finishSketch(points, e.zoom)
+      return
+    }
     if (!placing) return selectTool.up(e)
     placing = false
     place(e.plan, e.zoom)
   },
   hover(e) {
-    if (useEditor.getState().hand) show(e.plan, e.zoom)
-    else selectTool.hover(e)
+    const s = useEditor.getState()
+    if (s.hand) show(e.plan, e.zoom)
+    else if (!s.sketching) selectTool.hover(e)
   },
   cancel() {
+    stroke = null
     placing = false
     useEditor.getState().setGhost(null)
     selectTool.cancel()
@@ -99,10 +158,17 @@ export const furnitureTool: Tool = {
     selectTool.leave()
   },
   tap(e) {
+    if (useEditor.getState().sketching) return
     selectTool.tap?.(e)
   },
   key(e) {
     const s = useEditor.getState()
+    if (s.sketching && !s.hand && e.key === 'Escape') {
+      // Esc closes the card first, then puts the sketch pencil down.
+      if (s.sketch) s.setSketch(null)
+      else s.setSketching(false)
+      return true
+    }
     if (!s.hand) return selectTool.key(e)
     if (e.code === 'KeyQ' || e.code === 'KeyE') {
       turnHand((e.code === 'KeyQ' ? 1 : -1) * (e.shiftKey ? 90 : 15))
