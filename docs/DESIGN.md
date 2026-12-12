@@ -58,9 +58,9 @@ Facts, not decisions.
   elevations beside the plan, with D-086 to D-094) is built and passed the owner's check the same day. Round 2 is
   next and needs its own plan conversation first (D-001): the Section tool and lines (D-067 to D-069, file format
   6), cut furniture (D-084), automatic dimensions and furniture heights (D-079, D-080), whether to drag in an
-  elevation (D-082), and any fixes from round 1. Seen while building round 1, not yet raised with the owner: when
-  the pane opens the plan keeps its middle, so a room off to one side can end up half hidden (Fit brings it back);
-  in full screen the Properties panel covers the right edge of the elevation.
+  elevation (D-082), and any fixes from round 1. Seen while building round 1 and mentioned to the owner, not yet
+  decided: when the pane opens the plan keeps its middle, so a room off to one side can end up half hidden (Fit
+  brings it back); in full screen the Properties panel covers the right edge of the elevation.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
