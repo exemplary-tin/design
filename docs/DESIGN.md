@@ -51,8 +51,10 @@ Facts, not decisions.
 
 ## Open questions
 
-- **M3, elevations and sections (next, D-063).** Not yet talked through: which elevations and sections, how they
-  are picked on the plan, and what they show. Talk before build (D-001).
+- **M3, elevations and sections (next, D-063).** Being talked through (D-001). Settled: which elevations and
+  sections exist and how they are picked (D-064 to D-069). Still to settle: where the pane appears; how far into a
+  room an elevation looks; what is drawn and with which line weights; ceiling and floor; dimensions on elevations;
+  working in an elevation; Drawing or Presentation style; the pace of the rounds.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
@@ -196,3 +198,15 @@ D-061 · 2026-12-12 · Sketching furniture is removed: the Sketch tile, the clea
 D-062 · 2026-12-12 · On the furniture design page (D-036), sketching is free: drawn with the Pencil on the iPad, in any perspective, and kept as drawn — never turned into a shape or into parts. — The owner's choice. A sketch doesn't hold what a technical drawing needs (depth, sizes, what is hidden), so the drawing is made from it, not converted.
 
 D-063 · 2026-12-12 · Next is M3 (elevations and sections); the furniture design page is talked through meanwhile and built after M3, as D-036 set. — Recommended; agreed by the owner. The page's front and side views and sections use the drawing engine M3 builds, and elevations help the first use, laying out the study.
+
+D-064 · 2026-12-12 · Interior elevations are made automatically, one per direction a room's walls face: every stretch of wall facing the same way is in one drawing, the nearer stretch drawn in front of the farther one. A rectangular room gets four; a room with a step in a wall (a boxed-in pipe shaft) still gets four; an angled wall gets its own elevation, looking square at it. Only walls seen from inside a room get one; any other view is a section (D-067). The pane shows one wall at a time, not the four side by side as a strip (전개도). — Recommended in the M3 conversation; agreed by the owner. One elevation per straight stretch would give a 300 mm step its own narrow drawing; one wall at a time stays readable on the iPad.
+
+D-065 · 2026-12-12 · Picking an elevation: tapping a room in the plan shows its elevations in the pane; ‹ › walk round the room clockwise (north, east, south, west); titles read like "Study · north wall" (plan up is north, D-012). The pane also lists the rooms, for when the Furniture tool is in use. Selecting furniture keeps the pane on the same wall, so moving the desk updates the drawing in view; only picking another room changes it. While the pane is open the plan highlights the wall in view, with an arrow pointing at it from inside the room. No elevation marks on the plan; marks for printing can come with export (M6). — Recommended in the M3 conversation; agreed by the owner. A mark in every room would clutter the plan furniture is laid out on, and the highlight already shows which wall is open.
+
+D-066 · 2026-12-12 · Where a room is bounded by a room divider instead of a wall (an open kitchen, an extended balcony), its elevation on that side looks past the divider and shows the room beyond up to its far wall, as if standing in the room facing that way, but drawn flat (far things keep their true size). — Recommended in the M3 conversation; agreed by the owner. A divider has no wall to draw, and what lies beyond is what one sees there.
+
+D-067 · 2026-12-12 · Sections: a section line placed on the plan is the way to get a view from anywhere (a side view of the desk and the shelf above it), so automatic elevations never move or multiply. A Section tool places it: two taps for the ends, snapping as the dimension tool does, then a tap on one side for the way it looks, with an arrow following the pointer. Straight lines only in M3; a line with a jog can come later if needed. Lines are named A, B, C… automatically and can be renamed; in Select a line and its ends can be dragged, and Flip reverses the way it looks. — Recommended in the M3 conversation; agreed by the owner.
+
+D-068 · 2026-12-12 · A section shows, sideways, only what lies across its line's length, and in depth looks to the far side of the flat: walls hide what is behind them, and what is visible through a doorway is drawn. A depth limit can come later if far things clutter it. — Recommended in the M3 conversation; agreed by the owner. Unlike an elevation, which stays in its room, a section is about how rooms sit together.
+
+D-069 · 2026-12-12 · On the plan a section line has the usual mark: heavy ends, an arrow at each end pointing the way it looks, and its letter. Section lines are on a new "Sections" layer with show and lock (D-032) and are saved in the project, as file format 6 (older files are upgraded when opened). — Recommended in the M3 conversation; agreed by the owner.
