@@ -46,12 +46,19 @@ Facts, not decisions.
   after a sketch was confusing (what "Top on legs", "Block" and "Slab" meant). Sketching was removed (D-061). The
   owner sketches furniture on the iPad with the Pencil, in changing perspectives.
 
+- **M2 check (2026-12-12):** the hatching of a piece under a desk (D-053) works for the owner. M2 is done: the
+  catalogue and placing (round 1), what a desk hides (D-053); sketching was removed (D-061). Next is M3 (D-063).
+
 ## Open questions
 
+- **M3, elevations and sections (next, D-063).** Not yet talked through: which elevations and sections, how they
+  are picked on the plan, and what they show. Talk before build (D-001).
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
-  (D-034), get their own session.
+  (D-034), get their own session. Raised on 2026-12-12, not yet agreed: the piece is built from the kit's parts with
+  exact sizes; its front, side and top views, sections and dimensions are drawn from the parts; a finished piece
+  joins the catalogue.
 - **Forma** (github.com/wrong-nebula/forma, reviewed 2026-12-06): a Rust/WebAssembly solid-modelling engine built
   for AI agents (booleans, bevels, lofts, cross-sections, STEP/glTF export). Could help the furniture designer and
   sections through furniture. Review: no malicious code found in the npm package `forma-3d` (no dependencies, no
