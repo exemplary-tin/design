@@ -1,5 +1,6 @@
 import { isDraft } from 'immer'
 import { convexHull } from '../geometry/clip'
+import { outlinePolygon } from '../geometry/outline'
 import { add, rotate } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import type { Furniture, Id } from '../model/types'
@@ -139,6 +140,12 @@ export function toPlan(f: Pick<Furniture, 'x' | 'y' | 'rotation' | 'width' | 'de
 export function footprint(f: Pick<Furniture, 'x' | 'y' | 'rotation' | 'width' | 'depth'>): Vec2[] {
   const at = toPlan(f)
   return [at({ x: 0, y: 0 }), at({ x: f.width, y: 0 }), at({ x: f.width, y: f.depth }), at({ x: 0, y: f.depth })]
+}
+
+/** The piece's own outline in plan: a custom piece's sketched shape, else its box. */
+export function pieceOutline(f: Furniture): Vec2[] {
+  if (!f.shape) return footprint(f)
+  return outlinePolygon(f.shape).map(toPlan(f))
 }
 
 const cache = new WeakMap<Furniture, PieceSymbol>()

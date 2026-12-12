@@ -54,7 +54,7 @@ export function defaultView(): ProjectView {
 
 export function createProject(name = 'Untitled'): Project {
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     projectId: newId(),
     name,
     levels: [{ id: 'L1', name: 'Level 1', elevation: 0, height: 2700 }],

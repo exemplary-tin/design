@@ -6,7 +6,8 @@ import { setLabelOffset, setRoomName } from '../commands/rooms'
 import { setWallLength, setWallProps } from '../commands/walls'
 import { planDrawing, roomArea } from '../derive/drawing'
 import { wallGeometry } from '../derive/plan'
-import { entryOf, optionsFor } from '../furniture/catalogue'
+import { entryOf, optionsFor, slotsOf } from '../furniture/catalogue'
+import { CUSTOM, CUSTOM_START, customKind } from '../furniture/custom'
 import { dist } from '../geometry/vec'
 import { MATERIALS, OPENING_TYPES, ROOM_NAMES, WALL_THICKNESS_PRESETS } from '../model/project'
 import type { Id, MaterialSlot, NoteColor, OpeningKind, Project } from '../model/types'
@@ -220,6 +221,7 @@ function FurnitureProps({ id, project }: { id: Id; project: Project }) {
   const [name, setName] = useState(f.name)
   useEffect(() => setName(f.name), [f.name])
   const under = f.on ? project.furniture[f.on] : undefined
+  const custom = f.type === CUSTOM
   return (
     <>
       <h2>{e.label}</h2>
@@ -265,8 +267,17 @@ function FurnitureProps({ id, project }: { id: Id; project: Project }) {
           })}
         </div>
       )}
-      <NumberField label="Width" value={f.width} onCommit={(mm) => commit('Width', (p) => resizeFurniture(p, id, { width: mm }))} testId="piece-width" />
-      <NumberField label="Depth" value={f.depth} onCommit={(mm) => commit('Depth', (p) => resizeFurniture(p, id, { depth: mm }))} testId="piece-depth" />
+      {custom ? (
+        <dl className="facts">
+          <dt>Width × depth</dt>
+          <dd data-testid="piece-size">{fmtSize(f.width, f.depth)} mm</dd>
+        </dl>
+      ) : (
+        <>
+          <NumberField label="Width" value={f.width} onCommit={(mm) => commit('Width', (p) => resizeFurniture(p, id, { width: mm }))} testId="piece-width" />
+          <NumberField label="Depth" value={f.depth} onCommit={(mm) => commit('Depth', (p) => resizeFurniture(p, id, { depth: mm }))} testId="piece-depth" />
+        </>
+      )}
       <NumberField label="Height" value={f.height} onCommit={(mm) => commit('Height', (p) => resizeFurniture(p, id, { height: mm }))} testId="piece-height" />
       <NumberField label="Lift" value={f.elevation} allowZero onCommit={(mm) => commit('Lift', (p) => updateFurniture(p, id, { elevation: mm }))} testId="piece-lift" />
       {under && <p className="props-note">Sits on the {under.name.toLowerCase()} and moves with it.</p>}
@@ -288,14 +299,23 @@ function FurnitureProps({ id, project }: { id: Id; project: Project }) {
               type="button"
               className="chip"
               aria-pressed={options[o.id] === v.id}
-              onClick={() => commit(o.label, (p) => updateFurniture(p, id, { options: { ...options, [o.id]: v.id } }))}
+              onClick={() =>
+                commit(o.label, (p) => {
+                  updateFurniture(p, id, { options: { ...options, [o.id]: v.id } })
+                  // A custom piece made another kind takes that kind's starting height and lift (D-057).
+                  if (custom && o.id === 'kind' && customKind(options) !== v.id) {
+                    const start = CUSTOM_START[customKind({ kind: v.id })]
+                    updateFurniture(p, id, { height: start.height, elevation: start.lift })
+                  }
+                })
+              }
             >
               {v.label}
             </button>
           ))}
         </div>
       ))}
-      {(Object.entries(e.slots) as [MaterialSlot, { label: string; default: string }][]).map(([slot, info]) => {
+      {(Object.entries(slotsOf(f)) as [MaterialSlot, { label: string; default: string }][]).map(([slot, info]) => {
         const current = f.materials[slot] ?? info.default
         return (
           <div key={slot} className="material-row" role="group" aria-label={`${info.label} material`}>
@@ -324,7 +344,11 @@ function FurnitureProps({ id, project }: { id: Id; project: Project }) {
           Duplicate
         </button>
       </div>
-      <p className="props-note">Drag it to move it: it keeps its angle, and goes flush against a wall it’s square to. Drag the dots on its sides to resize it.</p>
+      <p className="props-note">
+        {custom
+          ? 'Drag it to move it: it keeps its angle, and goes flush against a wall it’s square to. Its outline can’t be changed yet: sketch it again for another.'
+          : 'Drag it to move it: it keeps its angle, and goes flush against a wall it’s square to. Drag the dots on its sides to resize it.'}
+      </p>
     </>
   )
 }

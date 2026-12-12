@@ -14,11 +14,12 @@ import type { Project, ProjectView, Underlay } from '../model/types'
  * Versions: 1 (M1a) — levels, nodes, walls. 2 (M1b) — adds openings, rooms, columns, dimensions,
  * notes, the plan image (underlay) and room dividers (walls with kind "separator"). 3 (M1b) — adds `view`:
  * the layers' show and lock state and the dimension options (D-032); the plan image's own show and
- * lock move there. 4 (M2) — adds `furniture`, the Furniture layer and the drawing style (D-045).
+ * lock move there. 4 (M2) — adds `furniture`, the Furniture layer and the drawing style (D-045). 5 (M2 round 2)
+ * — a custom piece (type "custom") carries its sketched outline, `shape` (D-019, D-039).
  */
 export const FILE_FORMAT = 'design-project'
 export const FILE_EXTENSION = '.design.json'
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 const mm = v.pipe(v.number(), v.finite())
 const positiveMm = v.pipe(mm, v.minValue(1))
@@ -86,6 +87,12 @@ const FurnitureSchema = v.object({
   options: v.record(v.string(), v.string()),
   on: v.optional(id),
 })
+const OutlineSchema = v.pipe(
+  v.object({ points: v.pipe(v.array(point), v.minLength(2), v.maxLength(2000)), bulge: v.array(mm) }),
+  v.check((o) => o.bulge.length === o.points.length, 'one bulge per side'),
+)
+// Version 5: a custom piece's outline.
+const FurnitureV5Schema = v.object({ ...FurnitureSchema.entries, shape: v.optional(OutlineSchema) })
 const underlayFields = {
   src: v.pipe(v.string(), v.regex(/^data:image\/(png|jpeg);base64,/)),
   pxWidth: positiveMm,
@@ -136,6 +143,14 @@ const FileV4Schema = v.object({
   ...m1bFields,
   schemaVersion: v.literal(4),
   furniture: v.record(v.string(), FurnitureSchema),
+  underlay: v.nullable(UnderlaySchema),
+  view: ViewSchema,
+})
+const FileV5Schema = v.object({
+  ...header,
+  ...m1bFields,
+  schemaVersion: v.literal(5),
+  furniture: v.record(v.string(), FurnitureV5Schema),
   underlay: v.nullable(UnderlaySchema),
   view: ViewSchema,
 })
@@ -207,7 +222,7 @@ export function parseProjectFile(text: string): SavedFile {
     savedAtText = f.savedAt
     migratedFrom = 1
     project = {
-      schemaVersion: 4,
+      schemaVersion: 5,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,
@@ -235,7 +250,7 @@ export function parseProjectFile(text: string): SavedFile {
       view.layers.image = { visible, locked }
     }
     project = {
-      schemaVersion: 4,
+      schemaVersion: 5,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,
@@ -255,7 +270,7 @@ export function parseProjectFile(text: string): SavedFile {
     savedAtText = f.savedAt
     migratedFrom = 3
     project = {
-      schemaVersion: 4,
+      schemaVersion: 5,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,
@@ -270,11 +285,31 @@ export function parseProjectFile(text: string): SavedFile {
       underlay: f.underlay,
       view: f.view,
     }
-  } else {
+  } else if (version === 4) {
     const f = check(FileV4Schema, raw)
     savedAtText = f.savedAt
+    migratedFrom = 4
     project = {
-      schemaVersion: 4,
+      schemaVersion: 5,
+      projectId: f.projectId,
+      name: f.name,
+      levels: f.levels,
+      nodes: f.nodes,
+      walls: f.walls,
+      openings: f.openings,
+      rooms: f.rooms,
+      columns: f.columns,
+      dimensions: f.dimensions,
+      notes: f.notes,
+      furniture: f.furniture,
+      underlay: f.underlay,
+      view: f.view,
+    }
+  } else {
+    const f = check(FileV5Schema, raw)
+    savedAtText = f.savedAt
+    project = {
+      schemaVersion: 5,
       projectId: f.projectId,
       name: f.name,
       levels: f.levels,

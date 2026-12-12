@@ -8,7 +8,7 @@ import { clampOffset } from '../commands/openings'
 import { setLabelOffset } from '../commands/rooms'
 import { planDrawing } from '../derive/drawing'
 import { wallFaces, wallReach, wallSnap } from '../furniture/place'
-import { footprint } from '../furniture/symbol'
+import { footprint, pieceOutline } from '../furniture/symbol'
 import { separatorLines, wallGeometry } from '../derive/plan'
 import { onFloor } from '../geometry/rooms'
 import { pointInPolygon, pointInRect, rectFromPoints, segmentTouchesRect } from '../geometry/segment'
@@ -21,6 +21,7 @@ import type { Furniture, Id, Project } from '../model/types'
 import { snapActive, useEditor } from '../store/editor'
 import { furnitureStackAt, gridStepFor, itemAt } from './common'
 import type { Tool, ToolPointer } from './types'
+import { CUSTOM } from '../furniture/custom'
 
 /**
  * The Select tool (M1a step 5, D-025; extended in M1b). A press, in order of priority:
@@ -85,7 +86,9 @@ export function sideHandles(f: Furniture, zoom: number): { side: Side; at: Vec2 
 /** The one selected piece of furniture whose sides can be dragged, if exactly one is selected. */
 export function resizable(p: Project, selection: readonly Id[]): Furniture | null {
   if (selection.length !== 1 || !isEditable(p, 'furniture')) return null
-  return p.furniture[selection[0]!] ?? null
+  const f = p.furniture[selection[0]!]
+  // A custom piece's size comes from its outline (edited in M2 round 2b, D-058).
+  return f && f.type !== CUSTOM ? f : null
 }
 
 /**
@@ -247,7 +250,7 @@ function inBox(p: Project, r: Rect, touching: boolean, furnitureOnly = false): I
   const poly = (pts: Vec2[]) =>
     touching ? pts.some((q, i) => segmentTouchesRect(q, pts[(i + 1) % pts.length]!, r)) : pts.every((q) => pointInRect(q, r))
   const out: Id[] = []
-  if (isEditable(p, 'furniture')) for (const f of Object.values(p.furniture)) if (poly(footprint(f))) out.push(f.id)
+  if (isEditable(p, 'furniture')) for (const f of Object.values(p.furniture)) if (poly(pieceOutline(f))) out.push(f.id)
   if (furnitureOnly) return out
   if (isEditable(p, 'walls')) {
     for (const g of wallGeometry(p).values()) if (seg(g.a, g.b)) out.push(g.id)

@@ -3,7 +3,7 @@ import { normalizeAngle, supportAt } from '../furniture/place'
 import { add, rotate, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { newId } from '../model/ids'
-import type { Furniture, Id, MaterialId, MaterialSlot, Project } from '../model/types'
+import type { Furniture, Id, MaterialId, MaterialSlot, Outline, Project } from '../model/types'
 
 /** Furniture (M2): placing, moving, turning, resizing, copying and removing pieces. */
 
@@ -29,9 +29,18 @@ export function newPiece(type: string, pose: { x: number; y: number; rotation: n
 
 export function addFurniture(p: Project, piece: Omit<Furniture, 'id' | 'levelId'>): Id {
   const id = newId()
-  p.furniture[id] = { ...piece, id, levelId: p.levels[0]!.id, materials: { ...piece.materials }, options: { ...piece.options } }
+  const f: Furniture = { ...piece, id, levelId: p.levels[0]!.id, materials: { ...piece.materials }, options: { ...piece.options } }
+  if (piece.shape) f.shape = copyOutline(piece.shape, true)
+  else delete f.shape
+  p.furniture[id] = f
   settle(p, [id])
   return id
+}
+
+/** A custom piece's outline, copied (corners in whole mm when `round`). */
+export function copyOutline(o: Outline, round = false): Outline {
+  const r = (v: number) => (round ? Math.round(v) : v)
+  return { points: o.points.map((q) => ({ x: r(q.x), y: r(q.y) })), bulge: [...o.bulge] }
 }
 
 export function updateFurniture(p: Project, id: Id, props: Partial<Omit<Furniture, 'id' | 'levelId'>>): void {
@@ -225,6 +234,7 @@ export function duplicateFurniture(p: Project, ids: readonly Id[]): Id[] {
       materials: { ...f.materials },
       options: { ...f.options },
     }
+    if (f.shape) copy.shape = copyOutline(f.shape)
     if (f.on) {
       const parent = copies.get(f.on)
       if (parent) copy.on = parent

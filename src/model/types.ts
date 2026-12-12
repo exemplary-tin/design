@@ -158,6 +158,18 @@ export interface Furniture {
   options: Record<string, string>
   /** The piece it sits on (D-040): it moves and turns with it, and its lift follows that piece's top. */
   on?: Id
+  /** A custom piece's outline (type "custom", D-019, D-039), in its own frame: x 0…width, y 0…depth. */
+  shape?: Outline
+}
+
+/**
+ * A closed outline made of straight sides and circular arcs (a sketched piece, D-038). Corners run
+ * counter-clockwise; side i goes from corner i to corner i + 1 (the last back to the first).
+ */
+export interface Outline {
+  points: Point[]
+  /** Per side: how far its middle bows out from the straight line, mm; positive outwards, 0 straight. */
+  bulge: number[]
 }
 
 export type MaterialSlot = 'main' | 'frame' | 'fabric'
@@ -188,7 +200,7 @@ export interface ProjectView {
 
 export interface Project {
   /** File format version; files are migrated forward when opened. */
-  schemaVersion: 4
+  schemaVersion: 5
   /** Stays the same across saves, so Open can tell versions of one project apart. */
   projectId: Id
   name: string

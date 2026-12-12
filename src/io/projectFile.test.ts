@@ -59,7 +59,7 @@ describe('project file', () => {
     for (const k of ['openings', 'rooms', 'columns', 'dimensions', 'notes', 'furniture', 'underlay', 'view']) delete v1[k]
     const back = parseProjectFile(JSON.stringify(v1))
     expect(back.migratedFrom).toBe(1)
-    expect(back.project.schemaVersion).toBe(4)
+    expect(back.project.schemaVersion).toBe(5)
     expect(back.project.furniture).toEqual({})
     expect(back.project.openings).toEqual({})
     expect(back.project.underlay).toBeNull()
@@ -87,7 +87,7 @@ describe('project file', () => {
     v2.underlay = { ...underlay, visible: false, locked: true }
     const back = parseProjectFile(JSON.stringify(v2))
     expect(back.migratedFrom).toBe(2)
-    expect(back.project.schemaVersion).toBe(4)
+    expect(back.project.schemaVersion).toBe(5)
     expect(back.project.underlay).toEqual(underlay)
     expect(back.project.view.layers.image).toEqual({ visible: false, locked: true })
     expect(back.project.view.layers.walls).toEqual({ visible: true, locked: false })
@@ -102,7 +102,7 @@ describe('project file', () => {
     delete v3.view.layers.furniture
     const back = parseProjectFile(JSON.stringify(v3))
     expect(back.migratedFrom).toBe(3)
-    expect(back.project.schemaVersion).toBe(4)
+    expect(back.project.schemaVersion).toBe(5)
     expect(back.project.furniture).toEqual({})
     expect(back.project.view.layers.furniture).toEqual({ visible: true, locked: false })
     expect(back.project.view.style).toBe('drawing')
