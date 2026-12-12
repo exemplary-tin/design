@@ -13,6 +13,7 @@ import { CalibrateDialog } from './ui/PlanImageControls'
 import { LayersPanel } from './ui/LayersPanel'
 import { OptionsBar } from './ui/OptionsBar'
 import { CataloguePanel } from './ui/CataloguePanel'
+import { Views } from './ui/Views'
 
 const coord = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
@@ -27,7 +28,8 @@ export function App() {
   const snap = useEditor((s) => s.snap)
   const snapping = useEditor(snapActive)
   const drawing = useEditor((s) => s.draft !== null)
-  const { undo, redo, setSnap } = useEditor.getState()
+  const elevations = useEditor((s) => s.elevation.open)
+  const { undo, redo, setSnap, setElevation } = useEditor.getState()
   useShortcuts()
   useEffect(() => {
     let stop: (() => void) | null = null
@@ -70,6 +72,15 @@ export function App() {
         >
           Layers
         </button>
+        <button
+          type="button"
+          className="bar-btn"
+          aria-pressed={elevations}
+          onClick={() => setElevation(elevations ? { open: false, full: false } : { open: true })}
+          title="The walls of a room, drawn flat, beside the plan"
+        >
+          Elevations
+        </button>
         <span className="bar-spacer" />
         <button
           type="button"
@@ -88,22 +99,27 @@ export function App() {
         <ToolStrip />
         <main className="stage">
           <OptionsBar />
-          <div className="plan-wrap">
+          <Views
+            overlays={
+              <>
+                {(tool === 'select' || tool === 'furniture') && <PropertiesPanel />}
+                <NoticeToast />
+                {layers && <LayersPanel onClose={() => setLayers(false)} />}
+                {help && (
+                  <ControlsHelp
+                    onClose={() => {
+                      rememberHelpClosed()
+                      setHelp(false)
+                    }}
+                  />
+                )}
+              </>
+            }
+          >
             <PlanCanvas onCursor={setCursor} />
             {tool === 'furniture' && <CataloguePanel />}
-            {(tool === 'select' || tool === 'furniture') && <PropertiesPanel />}
-            <NoticeToast />
-            {layers && <LayersPanel onClose={() => setLayers(false)} />}
             <CalibrateDialog />
-            {help && (
-              <ControlsHelp
-                onClose={() => {
-                  rememberHelpClosed()
-                  setHelp(false)
-                }}
-              />
-            )}
-          </div>
+          </Views>
         </main>
       </div>
 
@@ -129,7 +145,7 @@ export function App() {
         <span className="status-right">
           {snap && !snapping ? <b className="free">Free drawing (Alt)</b> : null}
           <span className="build">
-            M2 · build <code>{__BUILD_SHA__}</code>
+            M3 · build <code>{__BUILD_SHA__}</code>
           </span>
         </span>
       </footer>

@@ -118,11 +118,26 @@ button:focus-visible {
   overflow: hidden;
 }
 
-.plan-wrap {
-  /* Always the second row, so the plan keeps its size when the settings bar above it comes and goes. */
+/* The plan and the elevation pane (D-070): always the second row, so they keep their size when the
+   settings bar above comes and goes. */
+.views {
   grid-row: 2;
   position: relative;
+  display: flex;
+  min-height: 0;
   overflow: hidden;
+}
+
+.views.is-column {
+  flex-direction: column;
+}
+
+.plan-wrap {
+  position: relative;
+  flex: 1 1 0;
+  overflow: hidden;
+  /* Its panels stay under a full-screen elevation. */
+  isolation: isolate;
 }
 
 .status {
@@ -237,6 +252,10 @@ button:focus-visible {
   top: 12px;
   left: max(12px, env(safe-area-inset-left));
   width: min(780px, calc(100% - 24px));
+  /* Clear of the zoom buttons: it scrolls rather than covering them. */
+  max-height: calc(100% - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 3;
   padding: 14px 16px 12px;
   border: 1px solid var(--ink);
@@ -1492,4 +1511,261 @@ button:disabled,
 .style-switch {
   padding-bottom: 4px;
   border-bottom: 1px solid var(--rule);
+}
+
+/* The elevation pane (M3, D-070, D-071) */
+.divider {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 9px;
+  border: solid var(--rule);
+  border-width: 0 1px;
+  background: var(--paper);
+  touch-action: none;
+  cursor: col-resize;
+}
+
+.views.is-column .divider {
+  border-width: 1px 0;
+  cursor: row-resize;
+}
+
+/* A wider grip than it looks, for a finger. */
+.divider::after {
+  content: '';
+  position: absolute;
+  inset: 0 -10px;
+}
+
+.views.is-column .divider::after {
+  inset: -10px 0;
+}
+
+.divider::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0.5;
+  transform: translate(-50%, -50%);
+}
+
+.views.is-column .divider::before {
+  width: 36px;
+  height: 3px;
+}
+
+.pane-slot {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--sheet);
+  isolation: isolate;
+}
+
+/* Full screen: over the plan, which keeps its size underneath. */
+.pane.is-full {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+}
+
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px max(8px, env(safe-area-inset-right)) 6px 8px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.pane-btn {
+  min-height: 36px;
+  min-width: 40px;
+  padding: 0 10px;
+  border-color: var(--rule);
+  font-size: 15px;
+}
+
+.pane-btn svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.pane-btn[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+.pane-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pane-room {
+  min-height: 36px;
+  max-width: 14em;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+}
+
+.pane-walls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pane-title {
+  min-width: 8.5em;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pane-spacer {
+  flex: 1;
+}
+
+.pane-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pane-empty {
+  margin: 0;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.elevation-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.elevation-svg:active {
+  cursor: grabbing;
+}
+
+/* The elevation drawing (D-074): line weights that don't change with zoom. */
+.elevation path {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.elev-surface {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
+.elev-column {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
+.elev-part {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 0.9px;
+}
+
+.elev-cut {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.elev-heavy,
+.elev-medium,
+.elev-fine {
+  fill: none;
+  stroke: var(--ink);
+}
+
+.elev-heavy {
+  stroke-width: 2.5px;
+  stroke-linecap: square;
+}
+
+.elev-medium {
+  stroke-width: 1.5px;
+}
+
+.elev-fine {
+  stroke-width: 0.9px;
+}
+
+.elev-dash {
+  stroke-dasharray: 6 4;
+}
+
+.elev-glass {
+  fill: #d6e8f5;
+  stroke: none;
+}
+
+/* Presentation (D-083): parts in their material colours (set on each), with softer lines. */
+.elevation.is-presentation .elev-part {
+  stroke: rgb(0 0 0 / 0.45);
+  stroke-width: 0.75px;
+}
+
+.elev-selected {
+  fill: rgb(210 69 43 / 0.12);
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+
+/* On the plan, while the pane is open: the wall in view and an arrow at it (D-065). */
+.elev-mark path {
+  pointer-events: none;
+}
+
+.elev-wall {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5px;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.elev-arrow-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5px;
+}
+
+.elev-arrow {
+  fill: var(--accent);
 }

@@ -84,6 +84,12 @@ export function ControlsHelp({ onClose }: Props) {
           <dd>Layers: Drawing or Presentation style</dd>
         </dl>
         <dl>
+          <dt>Elevations</dt>
+          <dd>Elevations opens the room's walls beside the plan · tap a room to show it</dd>
+          <dd>‹ › walk round the room · drag the divider to share the space</dd>
+          <dd>Drag pans · wheel or pinch zooms · tap selects, tap again for what is behind</dd>
+        </dl>
+        <dl>
           <dt>Files</dt>
           <dd>
             <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>O</kbd> open

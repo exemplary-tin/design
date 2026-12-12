@@ -95,6 +95,21 @@ export interface Notice {
   action?: { label: string; run: () => void }
 }
 
+/**
+ * The elevation pane (M3, D-070, D-071): how this device shows it. Not part of the project or the
+ * history; each device remembers its own (elevationPrefs).
+ */
+export interface ElevationPane {
+  open: boolean
+  /** The drawing fills the whole area, over the plan. */
+  full: boolean
+  /** The pane's share of the space beside the plan (0.2–0.8). */
+  share: number
+  /** The room shown, and the way it looks (compass bearing, degrees; null: the room's first). */
+  roomId: Id | null
+  look: number | null
+}
+
 interface HistoryEntry {
   label: string
   redo: Patch[]
@@ -141,6 +156,7 @@ export interface EditorState {
   notice: Notice | null
   /** Bumped when a different drawing is loaded, so the plan fits its view to it. */
   fitRequest: number
+  elevation: ElevationPane
 
   commit(label: string, recipe: (p: Project) => void): void
   /** Change how the drawing is shown (layers, image opacity): saved with it, not an undo step (D-032). */
@@ -170,6 +186,7 @@ export interface EditorState {
   /** The drawing was saved to `file`; `stillUnsavedSince` if it changed while saving. */
   markSaved(file: FileState, stillUnsavedSince?: number | null): void
   notify(notice: Notice | null): void
+  setElevation(pane: Partial<ElevationPane>): void
 }
 
 // What the plan showed used to be remembered per device; it is saved in the project now (D-032).
@@ -206,6 +223,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   changedAt: Date.now(),
   notice: null,
   fitRequest: 0,
+  elevation: { open: false, full: false, share: 0.5, roomId: null, look: null },
 
   commit(label, recipe) {
     const base = get().project
@@ -369,6 +387,10 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   notify(notice) {
     set({ notice })
+  },
+  setElevation(pane) {
+    const e = get().elevation
+    if ((Object.keys(pane) as (keyof ElevationPane)[]).some((k) => pane[k] !== e[k])) set({ elevation: { ...e, ...pane } })
   },
 }))
 

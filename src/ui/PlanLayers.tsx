@@ -13,13 +13,15 @@ import type { Camera2D, Viewport } from '../geometry/frames'
 import { formatLength } from '../geometry/grid'
 import type { Rect } from '../geometry/segment'
 import type { SnapResult } from '../geometry/snap'
-import { add, dist, norm, perpLeft, scale, sub } from '../geometry/vec'
+import { add, dist, mid, norm, perpLeft, scale, sub } from '../geometry/vec'
 import type { Vec2 } from '../geometry/vec'
 import { computeWallGeometry, polygonPath } from '../geometry/walls/joins'
 import type { Furniture, Note, Project, Underlay, Wall, WallNode } from '../model/types'
 import { m2ToPyeong, mm2ToM2 } from '../model/units'
 import { useEditor } from '../store/editor'
 import { resizable, sideHandles } from '../tools/selectTool'
+import { elevationOf } from '../views/elevation'
+import type { ElevationRef } from '../views/elevation'
 
 const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
@@ -123,6 +125,8 @@ export function PlanLayers({ cam, vp }: Props) {
   }
   const tool = useEditor((s) => s.tool)
   const sized = (tool === 'select' || tool === 'furniture') && !preview ? resizable(project, selection) : null
+  const pane = useEditor((s) => s.elevation)
+  const inView = pane.open && shown.walls ? elevationOf(project, pane.roomId, pane.look) : null
 
   return (
     <>
@@ -202,6 +206,7 @@ export function PlanLayers({ cam, vp }: Props) {
         {ghost?.kind === 'stroke' && ghost.points.length > 1 && <path className={`note-stroke note-${noteColor}`} d={polylinePath([{ points: ghost.points }])} />}
       </g>
 
+      {inView && <ElevationMark view={inView} toScreen={toScreen} />}
       {(shown.walls ? drawing.rooms : []).map((r) => {
         const at = toScreen(r.label)
         const area = mm2ToM2(roomArea(r, view.centreArea, drawing.columns))
@@ -298,6 +303,34 @@ export function PlanLayers({ cam, vp }: Props) {
       )}
       {!draft && cursorSnap && <SnapMark snap={cursorSnap} toScreen={toScreen} />}
     </>
+  )
+}
+
+/** How far the elevation arrow's tip stands off the wall, and its length, screen pixels. */
+const MARK_GAP = 8
+const MARK_LENGTH = 30
+
+/**
+ * While the elevation pane is open: the wall in view, marked along its faces, and an arrow from inside
+ * the room pointing at the longest of them (D-065).
+ */
+function ElevationMark({ view, toScreen }: { view: ElevationRef; toScreen: (p: Vec2) => Vec2 }) {
+  const [a, b] = view.faces[0]!
+  const m = mid(a, b)
+  const at = toScreen(m)
+  // Into the room, on screen.
+  const dir = norm(sub(toScreen(add(m, perpLeft(norm(sub(b, a))))), at))
+  const side = perpLeft(dir)
+  const tip = add(at, scale(dir, MARK_GAP))
+  const tail = add(tip, scale(dir, MARK_LENGTH))
+  const barb = (k: number) => add(tip, add(scale(dir, 11), scale(side, 6 * k)))
+  const pt = (q: Vec2) => `${Math.round(q.x * 10) / 10} ${Math.round(q.y * 10) / 10}`
+  return (
+    <g className="elev-mark" data-testid="elevation-mark" data-title={view.title}>
+      <path className="elev-wall" d={view.faces.map(([p, q]) => `M${pt(toScreen(p))}L${pt(toScreen(q))}`).join('')} />
+      <path className="elev-arrow-line" d={`M${pt(tail)}L${pt(add(tip, scale(dir, 6)))}`} />
+      <path className="elev-arrow" d={`M${pt(tip)}L${pt(barb(1))}L${pt(barb(-1))}Z`} />
+    </g>
   )
 }
 

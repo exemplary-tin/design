@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { fitBounds, panByScreen, planToScreen, screenToPlan, visibleBounds, zoomAtScreen } from '../geometry/frames'
@@ -99,9 +99,20 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
     [setCamera],
   )
 
+  // The elevation pane opening, closing or being resized: the plan keeps its middle in the middle.
+  const paneOpen = useEditor((s) => s.elevation.open)
+  const paneShare = useEditor((s) => s.elevation.share)
+  const keepCentre = useRef(false)
+  useLayoutEffect(() => {
+    keepCentre.current = true
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => (keepCentre.current = false))))
+    return () => cancelAnimationFrame(frame)
+  }, [paneOpen, paneShare])
+
   // Track the drawing area's size and place. When it changes (a settings bar appears, the iPad
-  // rotates), the camera shifts so the drawing stays exactly where it was on screen. The first time,
-  // the view is fitted. Also called before handling a press, in case layout changed a moment ago.
+  // rotates), the camera shifts so the drawing stays exactly where it was on screen — or, when the
+  // elevation pane changed it, so its middle stays in the middle. The first time, the view is fitted.
+  // Also called before handling a press, in case layout changed a moment ago.
   const rectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null)
   const syncViewport = useCallback(() => {
     const svg = svgRef.current
@@ -118,6 +129,8 @@ export const PlanCanvas = memo(function PlanCanvas({ onCursor }: Props) {
       const c = camRef.current
       if (!c) {
         fit()
+      } else if (keepCentre.current) {
+        keepCentre.current = false
       } else if (prev) {
         setCamera({
           cx: c.cx + (r.left - prev.left + (r.width - prev.width) / 2) / c.zoom,
