@@ -39,6 +39,9 @@ Facts, not decisions.
   layers (hidden layers survive save and open on the other device) and moving room labels. Tapping a locked wall
   offers no way to unlock it (only picking the Wall tool does); the owner is fine with that.
 
+- **M2 round 1 check (2026-12-07):** passed on the owner's devices, with the fixes D-048 to D-052. The owner asked
+  for a way to see a piece standing under a desk, which the desk top hides (D-053).
+
 ## Open questions
 
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
@@ -159,3 +162,19 @@ D-050 · 2026-12-06 · A piece being moved keeps its angle: it goes flush agains
 D-051 · 2026-12-06 · A small piece standing on the floor (or lifted by hand) under a desk or table stays at its height while it is moved about under that same piece; it sits on a piece again only when it is moved onto it from outside. So Lift 0 puts a computer tower under a desk for good, and a monitor dragged off a desk and back on still lands on top. — The owner's choice; moving a tower set under a desk made it hop back on top.
 
 D-052 · 2026-12-06 · Tapping a selected piece of furniture again (without moving it) selects the next piece under that spot (the desk, then the tower under it, then back to the desk). A selected piece hidden under another is the one a press there grabs, so it can be dragged. — The owner's choice; a piece hidden under a desk top could not be picked on the iPad.
+
+D-053 · 2026-12-12 · What a desk hides shows through in plan (refines D-044): a piece lower than the top of another piece that covers it (a tower, a drawer unit or a stool under a desk) is drawn where it is covered as its own top view in grey lines with a light grey 45° hatch, the lines about 6 screen pixels apart at any zoom, over the covering piece but under anything standing on it (a monitor stays clean). Not hatched: a chair whose back rises above the desk, a rug, a piece under what sits on it (a desk under its monitor); a piece above the cut plane covers nothing. Two pieces overlapping by mistake show the lower one hatched where they clash. The same grey in both styles, always shown; a switch to hide it can come with export (M6). — The owner's choice (panel B of the mock-up). Dashes already mean "above the cut plane", and heavy hatching would read as cut material.
+
+D-054 · 2026-12-12 · Sketching furniture (D-019) starts from a "Sketch" tile at the top of the catalogue panel (Furniture tool, P). While it is picked, the Pencil or the mouse sketches and a finger moves the view; it stays picked for the next sketch until a catalogue piece is picked, the tile is tapped again or Esc is pressed. — Recommended in the M2 round 2 plan; approved by the owner. Sketching is another way to get furniture, so it sits beside the catalogue; a separate tool is one more to learn, and a Pencil drag on empty paper already draws a selection box (D-025).
+
+D-055 · 2026-12-12 · One stroke per piece: lifting the Pencil (or the mouse button) ends the sketch and the card appears; a stroke that stops short of its start is closed with a straight side. — Recommended in the M2 round 2 plan; approved by the owner. Several strokes would mean guessing which ends join, and an extra tap every time.
+
+D-056 · 2026-12-12 · With Snap on, a sketch is tidied further than D-038: side lengths are rounded to 10 mm, a side drawn near a wall goes flush against it (within the furniture snap's reach, D-049), and the 15° steps are counted from the page. With Snap off or Alt held, none of this happens (D-020). — Recommended in the M2 round 2 plan; approved by the owner.
+
+D-057 · 2026-12-12 · The card after a sketch offers up to four matching catalogue pieces (D-035), each with its thumbnail and the size it would get (within that piece's own limits), then Top on legs, Block and Slab (D-039), then Cancel, which removes the sketch. One tap places the piece, selected, as one undo step. Starting sizes, all editable: Top on legs 740 mm high with a 25 mm top and 50 mm square legs under each outer corner (four under a round top); Block from the floor, 740 mm high; Slab 25 mm thick at 1400 mm, like the wall shelf, so drawn dashed. — Recommended in the M2 round 2 plan; approved by the owner.
+
+D-058 · 2026-12-12 · Editing a custom piece: when it is selected its corners show as dots to drag (15° steps and 10 mm with Snap on); its legs are small squares to drag, a tapped leg goes with Delete, and "Legs at the corners" puts them back; a tapped side takes a typed length (the corner nearer the tap moves, the next side slides keeping its angle and the one after stretches, as walls do, D-023); a tapped arc takes a typed radius (its ends stay put). Adding or removing corners, and turning a side into an arc, wait for the furniture designer (D-036). — Recommended in the M2 round 2 plan; approved by the owner.
+
+D-059 · 2026-12-12 · No "My pieces" library in M2: a custom piece lives in its project file, and Duplicate copies it within the project. A library shared across projects needs a file in the owner's cloud folder (D-010) and is designed with the furniture designer. — Recommended in the M2 round 2 plan; approved by the owner.
+
+D-060 · 2026-12-12 · Pace: M2 round 2 in two parts, each tried by the owner before the next: 2a — sketching, the clean-up, the card, and placing catalogue or custom pieces with their default legs; 2b — editing a custom piece (D-058). Showing what's under a desk (D-053) is built first, as its own small step, and tried with 2a. Supersedes D-042's single round 2. — Recommended in the M2 round 2 plan; approved by the owner ("I'll check after the build"). The riskiest part is whether a sketch on the iPad comes out as meant, so that is tried before editing is built on it.
