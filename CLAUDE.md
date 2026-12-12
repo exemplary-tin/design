@@ -60,7 +60,8 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
   `rooms` (room shapes, areas and sides with their walls), `graph/faces`, `walls/joins` (mitres).
 - `src/views/` — pure, the drawings made from the model besides the plan (M3): `elevation.ts` (each room's elevations and
   their drawings, cached per project), `figures.ts` (door and window figures), `paint.ts` (what covers what), `hit.ts`
-  (picking in a drawing, tap again for what is behind).
+  (picking in a drawing, tap again for what is behind), `dims.ts` (an elevation's dimension rows and furniture heights),
+  `drag.ts` (what a drag in an elevation may move, which ways, with its snapping).
 - `src/derive/` — model → geometry and drawing data, cached per project version (`plan.ts`, `drawing.ts`).
 - `src/store/editor.ts` — Zustand store: project + undo/redo (Immer patches), `setDisplay` for layer state, image
   opacity and drawing style (saved in the project, not undo steps, D-032), tools and their settings, the piece in hand
@@ -73,11 +74,14 @@ Node.js is installed at `C:\Program Files\nodejs` (a shell started before the in
   locked). `src/input/` — navigation maths.
 - `src/io/` — `projectFile.ts` (format, validation, migrations), `fileAccess.ts`, `autosave.ts`, `imageImport.ts`
   (PNG/JPG; HEIC and PDF converted).
-- `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (everything drawn), `OptionsBar`,
+- `src/ui/` — React: `PlanCanvas` (gestures, camera), `PlanLayers` (everything drawn), `DimView` (a dimension line, shared
+  by the plan and the elevations), `OptionsBar`,
   `PropertiesPanel`, `CataloguePanel` (furniture), `LayersPanel` (drawing style, show/lock per layer, dimension options), `PlanImageControls` (import, set scale,
   move, opacity), `fileActions.ts`, bars and dialogs. `Views` (the plan and the elevation pane side by side or stacked,
   the divider, full screen), `ElevationPane` (room list, ‹ ›, Fit, full screen), `ElevationCanvas` (its own camera:
-  drag pans, pinch and wheel zoom, a tap picks; no keys), `ElevationLayers` (the drawing), `elevationPrefs.ts`.
+  in Select a drag moves a piece, door or window, elsewhere it pans; pinch and wheel zoom, a tap picks; no keys; the
+  fit leaves room for the dimensions and, in full screen, the Properties panel), `ElevationLayers` (the drawing, its
+  dimensions and the snap guide), `elevationPrefs.ts`.
 - `tests/e2e/` — Playwright specs and helpers. `docs/DESIGN.md` — decisions. `NOTICES.md` — third-party licences
   (texts shipped in `public/licenses/`). `.github/workflows/deploy.yml` — test, build and deploy to Pages.
 - Still to come (see the plan in `docs/DESIGN.md`): in `views/` sections, RCP and site plan; `three/`.

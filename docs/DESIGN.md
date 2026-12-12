@@ -56,10 +56,16 @@ Facts, not decisions.
 
 - **M3, elevations and sections (D-063).** Talked through on 2026-12-12 (D-064 to D-085). Round 1 (interior
   elevations beside the plan, with D-086 to D-094) is built and passed the owner's check the same day. Round 2 is
-  split (D-095): the 2a build plan (dimensions, furniture heights, dragging in the pane, the full-screen fit; D-095
-  to D-104) was approved the same day; it is kept on the build PC and is built in a new session, then tried by the
-  owner. 2b (sections: the Section tool and lines, D-067 to D-069, file format 6; cut furniture, D-084) is planned
-  in its own conversation after that.
+  split (D-095): 2a (dimensions, furniture heights, dragging in the pane, the full-screen fit; D-095 to D-104) was
+  planned and built the same day and is waiting for the owner's try on a computer and the iPad. 2b (sections: the
+  Section tool and lines, D-067 to D-069, file format 6; cut furniture, D-084) is planned in its own conversation
+  after that.
+  - Two details of the 2a build, not yet confirmed by the owner: a piece standing against the right-hand wall has its
+    furniture heights beside its left edge (beside its right edge they would sit on the black cut wall), and heights
+    that would fall on top of one another (the monitor and the chair in front of it) stand further out. A furniture
+    height runs to Lift + Height, as Properties shows it.
+  - Also in the build: a piece slid in an elevation stops at the room's side walls, and a hung piece stops at the
+    floor and the ceiling.
 - **Furniture designer.** The owner wants to "elaborate" custom pieces, i.e. design the furniture itself (legs,
   drawers, shelves, doors, cushions…), not only extrude an outline (D-039). Timing settled by D-036 and D-063 (its
   own milestone after M3, on M2's kit of parts); sketching on it is free (D-062); its scope, and product-like detail
